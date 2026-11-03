@@ -1,0 +1,7 @@
+import Link from '@/components/site/link';
+import { notFound } from 'next/navigation';
+import { findPublishedProject } from '@/lib/portfolio';
+import { Arrow, CTA, Eyebrow } from '@/components/site/shared';
+import ProjectDeliverable from '@/components/site/project-deliverable';
+export const dynamic='force-dynamic';
+export default async function Project({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const p=await findPublishedProject(slug);if(!p)notFound();return <><section className="page-hero project-hero"><div className="container"><Link className="text-link back-link" href="/projects">← All projects</Link><Eyebrow>{p.category} · PROJECT SPOTLIGHT</Eyebrow><h1>{p.title}</h1><p className="project-summary">{p.summary}</p><div className="project-detail-tags">{p.organization&&<span>{p.organization}</span>}{p.tools&&<span>{p.tools}</span>}</div></div></section><section className="container project-detail"><ProjectDeliverable key={p.id+p.updatedAt} project={p}/><div className="project-story"><div><span className="eyebrow">THE FOCUS</span><h2>From the question<br/>to the outcome.</h2></div><div><p className="lead project-description">{p.description}</p>{p.steps.length>0&&<><h3>The workflow</h3><ol>{p.steps.map((s,i)=><li key={i}>{s}</li>)}</ol></>}{p.outcome&&<><h3>What it demonstrates</h3><p>{p.outcome}</p></>}{p.note&&<div className="project-limitation">{p.note}</div>}<Link href="/contact" className="text-link">Have a related challenge? Let’s talk <Arrow diagonal/></Link></div></div></section><CTA/></>}

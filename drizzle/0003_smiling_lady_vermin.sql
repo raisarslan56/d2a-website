@@ -1,0 +1,1 @@
+ALTER TABLE `portfolio_assets` ADD `is_published` integer DEFAULT false NOT NULL;

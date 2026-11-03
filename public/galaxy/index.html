@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>D2A Galaxy V3 — Interactive universe</title>
+<style>
+@font-face{font-family:Poppins;src:url('/assets/fonts/poppins-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;background:#030914;color:#e9f7ff;font-family:Poppins,Arial,sans-serif;overflow:hidden}button{font:inherit;cursor:pointer}button:focus-visible,#galaxy:focus-visible{outline:2px solid #76e7f2;outline-offset:4px}#hero{width:100%;height:100%;position:relative;overflow:hidden;background:radial-gradient(ellipse at 70% 48%,#10223e,#020710 68%)}#galaxy{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#galaxy:active{cursor:grabbing}.fallback{position:absolute;inset:0;background:url('./nebula-1.webp') no-repeat 76% 48%;background-size:min(88vw,850px);opacity:.78;pointer-events:none}.fallback:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 70% 45%,transparent,#020710 90%)}body.ready .fallback{opacity:0}.vignette{pointer-events:none;position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,8,18,.92) 0%,rgba(2,8,18,.72) 22%,rgba(2,8,18,.03) 69%,rgba(2,8,18,.05)),linear-gradient(0deg,rgba(2,7,17,.6),transparent 28%,transparent 82%,rgba(2,7,17,.2))}.hud{position:absolute;right:clamp(18px,4vw,60px);bottom:25px;z-index:3;display:flex;align-items:flex-end;flex-direction:column;gap:10px;max-width:calc(100% - 36px)}.scene-status{font-size:8px;letter-spacing:.13em;color:#9dbcd3;text-align:right}.scene-status:before{content:'';display:inline-block;width:5px;height:5px;background:#71e8cf;border-radius:50%;margin-right:8px;box-shadow:0 0 8px #71e8cf66}.tools{display:flex;gap:7px;justify-content:flex-end}.tool{border:1px solid #6289ad50;background:#0c1f35c7;backdrop-filter:blur(14px);color:#cae3f2;min-height:39px;padding:10px 13px;border-radius:5px;font-size:10px;transition:background .2s,border-color .2s}.tool:hover{background:#1a3f5ae6;border-color:#8fd3ec80}.tip{font-size:8px;color:#7491a9;text-align:right}.loading{position:absolute;left:72%;top:48%;transform:translate(-50%,-50%);font-size:10px;color:#9ebcd3;pointer-events:none;transition:opacity .5s;white-space:nowrap}.loading.hidden{opacity:0}.static .tools{display:none}
+@media(max-width:850px){.vignette{background:linear-gradient(0deg,rgba(2,7,17,.75),transparent 36%,rgba(2,7,17,.48) 75%,rgba(2,7,17,.85))}.hud{bottom:19px;right:20px;left:20px}.tool{font-size:9px;padding:10px 11px}.scene-status{font-size:7px}.loading{left:50%;top:60%}.tip{font-size:7px}.fallback{background-position:50% 60%;background-size:115vw}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body><section id="hero" aria-label="Interactive D2A Galaxy V3"><div class="fallback" aria-hidden="true"></div><canvas id="galaxy" tabindex="0" aria-label="Interactive galaxy. Drag to rotate. Focus then scroll, or use plus and minus to zoom. Arrow keys rotate."></canvas><div class="vignette"></div><div class="hud"><div class="scene-status" id="sceneStatus" role="status">GALAXY V3 · DRAG TO EXPLORE</div><div class="tools"><button class="tool" id="autoBtn" type="button" aria-pressed="false">Ⅱ Pause orbit</button><button class="tool" id="resetBtn" type="button">↺ Reset view</button><button class="tool" id="fullBtn" type="button">⛶ Fullscreen</button></div><div class="tip">Drag to rotate · Focus + scroll to zoom · Touch: drag / pinch · Keyboard: arrows / + / −</div></div><div class="loading" id="loading">Preparing your data universe…</div></section><script type="module">
+function showFallback(message){document.body.classList.remove('ready');document.body.classList.add('static');document.getElementById('galaxy').dataset.fallback='true';document.getElementById('galaxy').tabIndex=-1;document.getElementById('sceneStatus').textContent=message;document.getElementById('loading')?.remove();document.getElementById('galaxy').style.opacity='0';}
+async function boot(){
+try{
+const THREE=await import('./vendor/three.module.js');
+const $ = id=>document.getElementById(id);
+const canvas=$('galaxy'),hero=$('hero'),status=$('sceneStatus');
+const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
+let reduced=motionQuery.matches;
+const isMobile=matchMedia('(max-width: 760px)').matches;
+let renderer;
+try { renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,alpha:false,powerPreference:'high-performance'}); } catch (error) { showFallback('STATIC GALAXY VIEW · WEBGL UNAVAILABLE'); return; }
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.5:2));renderer.setSize(hero.clientWidth,hero.clientHeight,false);
+renderer.setClearColor(0x02050c,1);renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.5;
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x02050c,.004);
+const camera=new THREE.PerspectiveCamera(42,hero.clientWidth/hero.clientHeight,.1,1500);
+const target=new THREE.Vector3(0,0,0);
+let longitude=-.55,latitude=.51,distance=isMobile?80:67;
+let goalLongitude=longitude,goalLatitude=latitude,goalDistance=distance;
+const galaxy=new THREE.Group();scene.add(galaxy);
+let seed=10131;const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296};
+const clamp=THREE.MathUtils.clamp;
+// Nebula maps are shipped locally, so the image foundation does not depend on image hosting.
+const loader=new THREE.TextureLoader();
+for(const [file,opacity,y,scale] of [['./nebula-1.webp',.83,.0,1],['./nebula-2.webp',.50,-.28,1.16]]){
+ loader.load(file,texture=>{texture.colorSpace=THREE.SRGBColorSpace;const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});const mesh=new THREE.Mesh(new THREE.PlaneGeometry(86*scale,86*scale),material);mesh.rotation.x=-Math.PI/2;mesh.position.y=y;mesh.renderOrder=0;galaxy.add(mesh);requestRender();},undefined,err=>console.warn('Optional dust texture missing',file,err));
+}
+function starfield(count,rMin,rMax,pointSize,insideGalaxy=false){
+ const p=new Float32Array(count*3),colors=new Float32Array(count*3),sizes=new Float32Array(count);
+ const col=new THREE.Color();
+ for(let i=0;i<count;i++){
+  const k=i*3;let x,y,z,rr;
+  if(insideGalaxy){
+   rr=Math.pow(random(),.72)*42;
+   const arm=Math.floor(random()*4),theta=rr*.25+arm*Math.PI/2+((random()+random()+random())-1.5)*(.20+.18*rr/42);
+   x=rr*Math.cos(theta);z=rr*Math.sin(theta);y=(random()+random()+random()-1.5)*(1.1+.04*rr);
+   if(random()<.15){rr=Math.pow(random(),1.35)*17;const a=random()*Math.PI*2;x=Math.cos(a)*rr;z=Math.sin(a)*rr;y=(random()+random()+random()-1.5)*2.8;}
+  }else {let u=random()*2-1,ang=random()*6.283,rad=rMin+random()*(rMax-rMin);x=rad*Math.sqrt(1-u*u)*Math.cos(ang);y=rad*u;z=rad*Math.sqrt(1-u*u)*Math.sin(ang);rr=rad;}
+  p[k]=x;p[k+1]=y;p[k+2]=z;
+  const t=random();
+  if(insideGalaxy){const core=Math.max(0,1-rr/25);col.setRGB(.42+.58*core, .62+.31*core, .92-.28*core);}else col.setRGB(t>.95?1:.65+random()*.3,.7+random()*.25, .84+random()*.16);
+  const b=.35+random()*.65;colors[k]=col.r*b;colors[k+1]=col.g*b;colors[k+2]=col.b*b;
+  sizes[i]=pointSize*(.45+random()*1.3)*(random()>.997?2.8:1);
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setAttribute('color',new THREE.BufferAttribute(colors,3));geo.setAttribute('aSize',new THREE.BufferAttribute(sizes,1));
+ const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexColors:true,blending:THREE.AdditiveBlending,uniforms:{uPixelRatio:{value:Math.min(devicePixelRatio,2)},uOpacity:{value:insideGalaxy ? .9 : .83}},vertexShader:`attribute float aSize;varying vec3 vColor;uniform float uPixelRatio;void main(){vColor=color;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*uPixelRatio*(200.0/max(8.0,-mv.z)),.6,10.0);}`,fragmentShader:`varying vec3 vColor;uniform float uOpacity;void main(){float d=length(gl_PointCoord-.5);float glow=exp(-d*d*17.0);float core=smoothstep(.16,.0,d);float a=(glow*.48+core*.62)*uOpacity;if(a<.03)discard;gl_FragColor=vec4(vColor*(.65+core*.8),a);}`});
+ const points=new THREE.Points(geo,material);if(insideGalaxy)galaxy.add(points);else scene.add(points);return points;
+}
+starfield(isMobile?42000:115000,0,0,1.08,true);
+starfield(isMobile?3000:7500,120,680,1.25,false);
+// A small warm galactic core provides volumetric bloom without an expensive postprocess chain.
+function glowTexture(){const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');const gr=ctx.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(255,240,209,1)');gr.addColorStop(.12,'rgba(255,212,165,.65)');gr.addColorStop(.36,'rgba(158,178,219,.20)');gr.addColorStop(1,'rgba(79,113,170,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);}
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.75}));glow.scale.set(19,19,1);galaxy.add(glow);
+// Mouse, touch, and keyboard share the same smoothed camera target.
+function updateCamera(dt){const smooth=1-Math.exp(-dt*5.3);longitude+= (goalLongitude-longitude)*smooth;latitude+=(goalLatitude-latitude)*smooth;distance+=(goalDistance-distance)*smooth;camera.position.set(Math.sin(longitude)*Math.cos(latitude)*distance,Math.sin(latitude)*distance,Math.cos(longitude)*Math.cos(latitude)*distance);camera.lookAt(target);}
+const active=new Map();let lastPinchDistance=null;
+canvas.addEventListener('pointerdown',e=>{
+ canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
+ active.set(e.pointerId,{x:e.clientX,y:e.clientY});lastPinchDistance=null;
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!active.has(e.pointerId))return;
+ const old=active.get(e.pointerId),dx=e.clientX-old.x,dy=e.clientY-old.y;
+ active.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(active.size===1){goalLongitude-=dx*.006;goalLatitude=clamp(goalLatitude+dy*.005,-1.2,1.2);}
+ else if(active.size===2){
+  const vv=[...active.values()],current=Math.hypot(vv[0].x-vv[1].x,vv[0].y-vv[1].y);
+  if(lastPinchDistance&&current>1)goalDistance=clamp(goalDistance*lastPinchDistance/current,30,140);
+  lastPinchDistance=current;
+ }
+ requestRender();
+});
+function removePointer(e){active.delete(e.pointerId);lastPinchDistance=null;}
+canvas.addEventListener('pointerup',removePointer);canvas.addEventListener('pointercancel',removePointer);
+canvas.addEventListener('wheel',e=>{
+ // Page scrolling remains natural. Hold Ctrl or focus the canvas to zoom.
+ if(e.ctrlKey||document.activeElement===canvas){e.preventDefault();goalDistance=clamp(goalDistance*Math.exp(e.deltaY*.001),30,140);requestRender();}
+},{passive:false});
+canvas.addEventListener('keydown',e=>{
+ let handled=true;
+ if(e.key==='ArrowLeft')goalLongitude-=.15;
+ else if(e.key==='ArrowRight')goalLongitude+=.15;
+ else if(e.key==='ArrowUp')goalLatitude=clamp(goalLatitude+.12,-1.2,1.2);
+ else if(e.key==='ArrowDown')goalLatitude=clamp(goalLatitude-.12,-1.2,1.2);
+ else if(e.key==='+'||e.key==='=')goalDistance=clamp(goalDistance-5,30,140);
+ else if(e.key==='-')goalDistance=clamp(goalDistance+5,30,140);
+ else if(e.key==='Escape'){canvas.blur();setStatus('GALAXY READY · DRAG TO EXPLORE');}
+ else handled=false;
+ if(handled){e.preventDefault();requestRender();}
+});
+let autoplay=!reduced;const autoBtn=$('autoBtn');autoBtn.textContent=autoplay?'Ⅱ Pause orbit':'▶ Resume orbit';
+function updateOrbitButton(){autoBtn.textContent=autoplay?'Ⅱ Pause orbit':'▶ Resume orbit';autoBtn.setAttribute('aria-pressed',String(!autoplay));}
+autoBtn.onclick=()=>{autoplay=!autoplay;updateOrbitButton();requestRender();};
+motionQuery.addEventListener('change',e=>{reduced=e.matches;if(reduced)autoplay=false;updateOrbitButton();requestRender();});
+updateOrbitButton();
+$('resetBtn').onclick=()=>{goalLongitude=-.55;goalLatitude=.51;goalDistance=isMobile?80:67;setStatus('VIEW RESET · DRAG TO EXPLORE');requestRender();};
+$('fullBtn').onclick=async()=>{try{if(!document.fullscreenElement)await hero.requestFullscreen();else await document.exitFullscreen();}catch(e){setStatus('Fullscreen unavailable');}};
+function setStatus(message){status.textContent=message;}
+function resize(){const w=Math.max(1,hero.clientWidth),h=Math.max(1,hero.clientHeight);camera.aspect=w/h;camera.fov=w<650?54:42;camera.updateProjectionMatrix();camera.clearViewOffset();if(w>850&&!document.fullscreenElement)camera.setViewOffset(w,h,-w*.17,0,w,h);renderer.setSize(w,h,false);requestRender();}
+let visible=true,frame=0,last=performance.now(),disposed=false;
+function requestRender(){if(!disposed&&!frame&&visible&&!document.hidden)frame=requestAnimationFrame(animate);}
+function animate(t){
+ frame=0;if(disposed||!visible||document.hidden||canvas.dataset.fallback==='true')return;
+ const dt=Math.min(.07,(t-last)/1000);last=t;
+ if(autoplay&&!active.size)goalLongitude+=dt*.018;
+ updateCamera(dt);
+ // A very slow independent rotation gives the galaxy its depth. Reduced motion freezes it.
+ if(!reduced&&autoplay)galaxy.rotation.y+=dt*.0025;
+ renderer.render(scene,camera);
+ const moving=Math.abs(goalLongitude-longitude)+Math.abs(goalLatitude-latitude)+Math.abs(goalDistance-distance)>.001;
+ if(autoplay||active.size||moving)requestRender();
+}
+new ResizeObserver(resize).observe(hero);document.addEventListener('fullscreenchange',resize);resize();
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible){last=performance.now();requestRender();}else if(frame){cancelAnimationFrame(frame);frame=0;}},{threshold:0}).observe(hero);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame){cancelAnimationFrame(frame);frame=0;}else{last=performance.now();requestRender();}});
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='d2a-galaxy-visibility')return;visible=!!e.data.visible;if(visible){last=performance.now();requestRender();}else if(frame){cancelAnimationFrame(frame);frame=0;}});
+window.addEventListener('pagehide',()=>{disposed=true;if(frame)cancelAnimationFrame(frame);renderer.dispose();});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showFallback('STATIC GALAXY VIEW · RENDERING PAUSED');});
+requestRender();
+$('loading').classList.add('hidden');setTimeout(()=>$('loading')?.remove(),900);
+
+
+document.body.classList.add('ready');
+}catch(error){console.warn('Galaxy renderer unavailable',error);showFallback('STATIC GALAXY VIEW · INTERACTIVE RENDERER UNAVAILABLE');}
+}
+boot();
+</script></body></html>

@@ -1,0 +1,3 @@
+const files:Record<string,string>={mail:'mail',phone:'phone',location:'location',science:'science',analytics:'analytics',engineering:'engineering',learning:'learning',ai:'ai'};
+export function ObjectIcon({name,size=30,className=''}:{name:string;size?:number;className?:string}){const src=name==='world'?'/assets/audience/global.svg':'/assets/objects/'+(files[name]||'ai')+'.svg';return <img className={'object-icon '+className} src={src} alt="" aria-hidden="true" width={size} height={size} style={{width:size,height:size}} loading="lazy"/>;}
+export function BrandIcon({name}:{name:'linkedin'|'github'|'upwork'}){return <span className="brand-icon"><img src={'/assets/brands/'+name+'.svg'} alt="" aria-hidden="true" width={24} height={24} loading="lazy"/></span>;}

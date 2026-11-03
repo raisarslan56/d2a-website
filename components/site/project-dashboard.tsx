@@ -1,0 +1,23 @@
+'use client';
+import { useState } from 'react';
+import { ChartNoAxesCombined, Database, Check, Layers3 } from 'lucide-react';
+import type { PortfolioProject } from '@/lib/portfolio-schema';
+export default function ProjectDashboard({project,compact=false}:{project:PortfolioProject;compact?:boolean}){
+ const [view,setView]=useState('Overview');const [selected,setSelected]=useState(0);
+ const data=project.chartData.length?project.chartData:[{label:'No data',value:0}];const max=Math.max(1,...data.map(x=>x.value));
+ const point=(i:number)=>`${46+i*298/Math.max(data.length-1,1)},${142-data[i].value/max*100}`;
+ return <div className={`project-dashboard ${compact?'compact':''}`}>
+ <div className="dashboard-titlebar"><span className="dashboard-dot"/><span>D2A / PROJECT INSIGHTS</span><ChartNoAxesCombined size={15}/></div>
+ <div className="dashboard-heading"><div><small>{project.category}</small><h3>{project.chartTitle||'Project visualization'}</h3></div><span className="dashboard-live">{project.isSample?'EXAMPLE':'PROJECT DATA'}</span></div>
+ {!compact&&<div className="dashboard-tabs" aria-label="Project visualization views">{['Overview','Data','Workflow'].map(v=><button type="button" key={v} aria-pressed={view===v} className={view===v?'active':''} onClick={()=>setView(v)}>{v}</button>)}</div>}
+ {view==='Workflow'&&!compact?<ol className="dashboard-workflow">{project.steps.map((s,i)=><li key={i}><span><Check size={13}/></span>{s}</li>)}{!project.steps.length&&<li>The workflow will be added by the project team.</li>}</ol>:view==='Data'&&!compact?<div className="dashboard-table"><table><thead><tr><th>Label</th><th>Value</th></tr></thead><tbody>{data.map((d,i)=><tr key={i}><td>{d.label}</td><td>{d.value.toLocaleString()}</td></tr>)}</tbody></table></div>:<>
+ <div className="dashboard-metrics"><div><span>DATA POINTS</span><b>{data.length.toString().padStart(2,'0')}</b><Database size={14}/></div><div><span>{compact?'FOCUS':'SELECTED VALUE'}</span><b>{compact?project.chartType==='scatter'?'Explore':project.chartType==='line'?'Trends':'Compare':data[Math.min(selected,data.length-1)].value.toLocaleString()}</b><Layers3 size={14}/></div></div>
+ <div className="dashboard-chart"><svg viewBox="0 0 380 185" role="img" aria-label={`${project.chartTitle}. ${data.map(d=>d.label+': '+d.value).join(', ')} features ${project.isSample?'illustrative sample':'project'} data.`}>
+ <defs><linearGradient id={`chart-fill-${project.id}`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#3889f5" stopOpacity=".26"/><stop offset="1" stopColor="#3889f5" stopOpacity="0"/></linearGradient></defs>
+ {[42,76,110,144].map(y=><line key={y} x1="26" y1={y} x2="359" y2={y} stroke="#dce6f0" strokeDasharray="3 5"/>)}
+ {project.chartType==='bars'?data.map((d,i)=>{const w=275/data.length;const h=d.value/max*100;return <g key={i}><rect x={39+i*302/data.length} y={144-h} width={Math.min(w,48)} height={Math.max(h,1)} rx="5" fill={i===selected?'#1d68e5':'#9dbde9'}/><text x={39+i*302/data.length+Math.min(w,48)/2} y="164" textAnchor="middle" fill="#7990a4" fontSize="8">{d.label.slice(0,9)}</text></g>}):project.chartType==='line'?<><path d={`M${point(0)} L${data.map((_,i)=>point(i)).join(' L')} L344,146 L46,146Z`} fill={`url(#chart-fill-${project.id})`}/><polyline points={data.map((_,i)=>point(i)).join(' ')} fill="none" stroke="#276ee2" strokeWidth="2.8"/>{data.map((d,i)=><g key={i}><circle cx={46+i*298/Math.max(data.length-1,1)} cy={142-d.value/max*100} r={i===selected?5:3.5} fill="#276ee2" stroke="white" strokeWidth="2"/><text x={46+i*298/Math.max(data.length-1,1)} y="164" textAnchor="middle" fill="#7990a4" fontSize="8">{d.label.slice(0,8)}</text></g>)}</>:data.map((d,i)=><g key={i}><circle cx={55+i*270/Math.max(data.length-1,1)} cy={142-d.value/max*100} r={i===selected?6:4.5} fill={['#2a73df','#45aaa6','#9b89c6'][i%3]} stroke="white" strokeWidth="2"/><text x={55+i*270/Math.max(data.length-1,1)} y="164" textAnchor="middle" fill="#7990a4" fontSize="8">{d.label.slice(0,8)}</text></g>)}
+ </svg></div></>}
+ {!compact&&view==='Overview'&&<div className="chart-selector" aria-label="Inspect a chart value">{data.map((d,i)=><button type="button" key={i} className={selected===i?'active':''} aria-pressed={selected===i} onClick={()=>setSelected(i)}>{d.label}</button>)}</div>}
+ <div className="dashboard-caption"><span>{project.isSample?'Illustrative sample data':'Data supplied for this project'}</span><span>{compact?'VIEW PROJECT ↗':view==='Overview'?`${data[Math.min(selected,data.length-1)].label} · ${data[Math.min(selected,data.length-1)].value}`:'D2A PROJECT WORKSPACE'}</span></div>
+ </div>
+}

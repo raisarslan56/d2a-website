@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "D2A: Set up project (Windows)",
+      "type": "shell",
+      "command": ".\\setup.cmd",
+      "problemMatcher": []
+    },
+    {
+      "label": "D2A: Start development server",
+      "type": "shell",
+      "command": "pnpm dev",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "D2A: Set up local database",
+      "type": "shell",
+      "command": "pnpm db:setup",
+      "problemMatcher": []
+    },
+    {
+      "label": "D2A: Check TypeScript",
+      "type": "shell",
+      "command": "pnpm typecheck",
+      "problemMatcher": []
+    }
+  ]
+}

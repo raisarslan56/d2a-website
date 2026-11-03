@@ -1,0 +1,52 @@
+/* Full-colour object icons are served locally. */
+.audience-section .audience-tabs .audience-tab-icon {
+  display: block;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  object-fit: contain;
+}
+.audience-section .audience-symbol {
+  box-sizing: border-box;
+  width: min(100%, 300px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+.audience-section .audience-symbol::before {
+  inset: 8px;
+  border-radius: 50%;
+  transform: none;
+}
+.audience-section .audience-symbol .audience-object-icon {
+  display: block;
+  width: clamp(70px, 10vw, 112px);
+  height: clamp(70px, 10vw, 112px);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.audience-section .audience-symbol > span {
+  position: relative;
+  max-width: 100%;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  white-space: normal;
+  text-align: center;
+  color: #587a99;
+}
+@media (max-width: 900px) {
+  .audience-section .audience-symbol { padding: 22px; gap: 12px; }
+  .audience-section .audience-symbol > span { font-size: 9px; letter-spacing: 0.07em; }
+}
+@media (max-width: 650px) {
+  .audience-section .audience-symbol { width: min(100%, 240px); padding: 28px; }
+  .audience-section .audience-tabs .audience-tab-icon { width: 30px; height: 30px; flex-basis: 30px; }
+}

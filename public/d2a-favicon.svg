@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">D2A — Data to Actions</title>
+  <desc id="desc">D2A's D monogram with three rising cyan data bars on a blue rounded square.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#176BFA"/>
+      <stop offset="1" stop-color="#07327D"/>
+    </linearGradient>
+    <linearGradient id="data" x1="228" y1="220" x2="329" y2="327" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7EF3FF"/>
+      <stop offset="1" stop-color="#16D6F4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#background)"/>
+  <!-- The D and data bars use the geometry of the supplied D2A logo. -->
+  <g transform="translate(-2.76 1.76) scale(.11 .12)">
+    <path fill="#FFF" fill-rule="evenodd" d="M112 83H353C455 83 520 151 520 252C520 353 455 421 353 421H112Z M211 178V326H348C397 326 423 299 423 252C423 205 397 178 348 178Z"/>
+    <path fill="url(#data)" d="M228 327V291H253V327Z M266 327V257H291V327Z M304 327V220H329V327Z"/>
+  </g>
+</svg>
