@@ -4,11 +4,95 @@ import './brand-details.css';
 import Link from '@/components/site/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ArrowRight, Menu, X, Database, ChartNoAxesCombined, BrainCircuit, Layers3, FlaskConical, Globe2, MoveUpRight, Check } from 'lucide-react';
+//import { ArrowUpRight, ArrowRight, Menu, X, Database, ChartNoAxesCombined, BrainCircuit, Layers3, FlaskConical, Globe2, MoveUpRight, Check } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, Menu, X, Check } from 'lucide-react';
 import { process, services } from '@/lib/content';
 export function Arrow({diagonal=false}:{diagonal?:boolean}) {return diagonal ? <ArrowUpRight size={18} aria-hidden="true"/> : <ArrowRight size={18} aria-hidden="true"/>}
 export function Logo({light=false}:{light?:boolean}) {return <span className="logo-shell"><img className="d2a-logo" src={light?'/assets/d2a-logo-dark.svg':'/assets/d2a-logo.svg'} alt="D2A — Data to Actions" width="160" height="75"/></span>}
-export function Nav(){const pathname=usePathname();const [open,setOpen]=useState(false);const toggle=useRef<HTMLButtonElement>(null);useEffect(()=>{setOpen(false)},[pathname]);useEffect(()=>{if(!open)return;const fn=(e:KeyboardEvent)=>{if(e.key==='Escape'){setOpen(false);toggle.current?.focus()}};document.addEventListener('keydown',fn);return()=>document.removeEventListener('keydown',fn)},[open]);return <header className="site-header"><div className="nav-shell"><Link className="brand logo-link" href="/" aria-label="D2A home"><Logo light/></Link><nav className={open?'navigation open':'navigation'} id="main-nav" aria-label="Main navigation">{[['/services','Services'],['/projects','Projects'],['/about','About'],['/contact','Contact']].map(([href,title])=><Link key={href} href={href} aria-current={pathname.startsWith(href)||(href==='/projects'&&pathname.startsWith('/work'))?'page':undefined}>{title}</Link>)}<Link className="button small nav-cta" href="/contact">Let’s talk <Arrow diagonal/></Link></nav><button ref={toggle} className="menu-toggle" type="button" aria-label={open?'Close navigation':'Open navigation'} aria-expanded={open} aria-controls="main-nav" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></div></header>}
+//export function Nav(){const pathname=usePathname();const [open,setOpen]=useState(false);const toggle=useRef<HTMLButtonElement>(null);//useEffect(()=>{setOpen(false)},[pathname]);useEffect(()=>{if(!open)return;const fn=(e:KeyboardEvent)=>{if(e.key==='Escape'){setOpen(false);toggle.current?.focus()}};document.addEventListener('keydown',fn);return()=>document.removeEventListener('keydown',fn)},[open]);return <header className="site-header"><div className="nav-shell"><Link className="brand logo-link" href="/" aria-label="D2A home"><Logo light/></Link><nav className={open?'navigation open':'navigation'} id="main-nav" aria-label="Main navigation">{[['/services','Services'],['/projects','Projects'],['/about','About'],['/contact','Contact']].map(([href,title])=>{pathname.startsWith(href)||(href==='/projects'&&pathname.startsWith('/work'))?'page':undefined}>{title}</Link>)}<Link className="button small nav-cta" href="/contact" onClick={()=>setOpen(false)}>Let’s talk <Arrow diagonal/></Link></nav><button ref={toggle} className="menu-toggle" type="button" aria-label={open?'Close navigation':'Open navigation'} aria-expanded={open} aria-controls="main-nav" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></div></header>}
+
+export function Nav() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const fn = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        toggle.current?.focus();
+      }
+    };
+
+    document.addEventListener('keydown', fn);
+    return () => document.removeEventListener('keydown', fn);
+  }, [open]);
+
+  return (
+    <header className="site-header">
+      <div className="nav-shell">
+        <Link
+          className="brand logo-link"
+          href="/"
+          aria-label="D2A home"
+          onClick={() => setOpen(false)}
+        >
+          <Logo light />
+        </Link>
+
+        <nav
+          className={open ? 'navigation open' : 'navigation'}
+          id="main-nav"
+          aria-label="Main navigation"
+        >
+          {[
+            ['/services', 'Services'],
+            ['/projects', 'Projects'],
+            ['/about', 'About'],
+            ['/contact', 'Contact'],
+          ].map(([href, title]) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+              aria-current={
+                pathname.startsWith(href) ||
+                (href === '/projects' && pathname.startsWith('/work'))
+                  ? 'page'
+                  : undefined
+              }
+            >
+              {title}
+            </Link>
+          ))}
+
+          <Link
+            className="button small nav-cta"
+            href="/contact"
+            onClick={() => setOpen(false)}
+          >
+            Let’s talk <Arrow diagonal />
+          </Link>
+        </nav>
+
+        <button
+          ref={toggle}
+          className="menu-toggle"
+          type="button"
+          aria-label={open ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={open}
+          aria-controls="main-nav"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+      </div>
+    </header>
+  );
+}
+
 export function Reveal({children,className=''}:{children:React.ReactNode,className?:string}){const ref=useRef<HTMLDivElement>(null);useEffect(()=>{const el=ref.current;if(!el)return;const obs=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){el.classList.add('revealed');obs.disconnect()}},{threshold:.06});el.classList.add('reveal-ready');obs.observe(el);return()=>obs.disconnect()},[]);return <div ref={ref} className={`reveal ${className}`}>{children}</div>}
 export function ServiceIcon({id,size=36}:{id:string;size?:number}) {return <ObjectIcon name={id==='science'?'science':id==='analytics'?'analytics':id==='engineering'?'engineering':'learning'} size={size}/>;}
 export function Eyebrow({children,light=false}:{children:React.ReactNode,light?:boolean}){return <div className={`eyebrow ${light?'on-dark':''}`}><span/>{children}</div>}

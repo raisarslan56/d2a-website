@@ -9,8 +9,27 @@ const blank:ProjectInput={slug:'',title:'',category:'Data science',summary:'',de
 export default function AdminPortfolio({local}:{local:boolean}){
  const [items,setItems]=useState<PortfolioProject[]>([]),[draft,setDraft]=useState<ProjectInput>(blank),[currentId,setCurrentId]=useState<string|null>(null),[selectedStatus,setSelectedStatus]=useState('All'),[query,setQuery]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[preview,setPreview]=useState(false),[dirty,setDirty]=useState(false),[confirmSwitch,setConfirmSwitch]=useState<null|(()=>void)>(null);
  const [assets,setAssets]=useState<PortfolioAsset[]>([]),[uploadBusy,setUploadBusy]=useState(false),[stepText,setStepText]=useState('');const heading=useRef<HTMLHeadingElement>(null);
- async function load(){setLoading(true);try{const r=await fetch('/api/admin/projects',{cache:'no-store'});const j=await r.json() as {projects?:PortfolioProject[];error?:string};if(!r.ok)throw new Error(j.error);setItems(j.projects||[])}catch(e){setError(e instanceof Error?e.message:'Could not load projects.')}finally{setLoading(false)}}
- useEffect(()=>{load()},[]);
+ useEffect(()=>{
+  let cancelled=false;
+
+  fetch('/api/admin/projects',{cache:'no-store'})
+   .then(async r=>{
+    const j=await r.json() as {projects?:PortfolioProject[];error?:string};
+    if(!r.ok) throw new Error(j.error);
+    return j;
+   })
+   .then(j=>{
+    if(!cancelled) setItems(j.projects||[]);
+   })
+   .catch(e=>{
+    if(!cancelled) setError(e instanceof Error?e.message:'Could not load projects.');
+   })
+   .finally(()=>{
+    if(!cancelled) setLoading(false);
+   });
+
+  return ()=>{cancelled=true};
+ },[]);
  useEffect(()=>{if(!dirty)return;const f=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',f);return()=>window.removeEventListener('beforeunload',f)},[dirty]);
  const slugify=(v:string)=>v.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
  function changeTitle(value:string){setDraft(d=>({...d,title:value,slug:!currentId&&(!d.slug||d.slug===slugify(d.title))?slugify(value):d.slug}));setDirty(true);setError('');setNotice('')}

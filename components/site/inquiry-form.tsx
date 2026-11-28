@@ -5,9 +5,29 @@ import { ArrowRight, ArrowLeft, Check, Download, CheckCircle2, LoaderCircle } fr
 import { inquirySchema } from '@/lib/inquiry';
 const options=['Data science','Analytics & BI','Data engineering','Machine learning','AI & automation','Help me decide'];
 const initial={services:[] as string[],description:'',timeline:'Exploring options',budget:'Let’s discuss',name:'',email:'',company:'',consent:false};
-export default function InquiryForm(){const [data,setData]=useState(initial);const [step,setStep]=useState(0);const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [receipt,setReceipt]=useState('');const [restored,setRestored]=useState(false);const heading=useRef<HTMLHeadingElement>(null);const form=useRef<HTMLFormElement>(null);
-useEffect(()=>{let draft;try{draft=JSON.parse(sessionStorage.getItem('d2a-brief')||'null')}catch{}if(draft&&typeof draft==='object'&&typeof draft.name==='string'&&Array.isArray(draft.services)){setData({...initial,...draft});setRestored(true)}else{const s=new URLSearchParams(location.search).get('service');if(s&&options.some(o=>o.toLowerCase()===s.toLowerCase()))setData(d=>({...d,services:[options.find(o=>o.toLowerCase()===s.toLowerCase())!]}))}},[]);
-useEffect(()=>{if(data===initial||receipt)return;try{sessionStorage.setItem('d2a-brief',JSON.stringify(data))}catch{}},[data,receipt]);
+export default function InquiryForm(){const [data,setData]=useState(initial);const [step,setStep]=useState(0);const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [receipt,setReceipt]=useState('');const [restored,setRestored]=useState(false);const [hydrated,setHydrated]=useState(false);const heading=useRef<HTMLHeadingElement>(null);const form=useRef<HTMLFormElement>(null);
+useEffect(()=>{
+// let draft;
+let draft: Partial<typeof initial> | null = null;
+ try{
+  draft=JSON.parse(sessionStorage.getItem('d2a-brief')||'null');
+ }catch{}
+
+ const service=new URLSearchParams(location.search).get('service');
+
+ const frame=requestAnimationFrame(()=>{
+  if(draft&&typeof draft==='object'&&typeof draft.name==='string'&&Array.isArray(draft.services)){
+   setData({...initial,...draft});
+   setRestored(true);
+  }else if(service&&options.some(o=>o.toLowerCase()===service.toLowerCase())){
+   setData(d=>({...d,services:[options.find(o=>o.toLowerCase()===service.toLowerCase())!]}));
+  }
+  setHydrated(true);
+ });
+
+ return ()=>cancelAnimationFrame(frame);
+},[]);
+useEffect(()=>{if(!hydrated||receipt)return;try{sessionStorage.setItem('d2a-brief',JSON.stringify(data))}catch{}},[data,receipt,hydrated]);
 function update(key:string,value:string|boolean){setData(d=>({...d,[key]:value}));setError('')}
 function changeStep(n:number){setStep(n);setError('');requestAnimationFrame(()=>heading.current?.focus())}
 function toggle(s:string){setData(d=>({...d,services:d.services.includes(s)?d.services.filter(x=>x!==s):[...d.services,s]}));setError('')}
