@@ -35,6 +35,7 @@ jobs:
 
       - name: Smoke test (local copy of the built site)
         run: node scripts/smoke-admin.mjs
+        timeout-minutes: 6
 
       - name: Apply database migrations and deploy to Cloudflare
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

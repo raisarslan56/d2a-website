@@ -193,4 +193,6 @@ try {
   process.exitCode = 1;
 } finally {
   server.kill('SIGTERM');
+  // wrangler leaves a workerd child behind; exit explicitly so CI never hangs.
+  setTimeout(() => process.exit(process.exitCode ?? 0), 500);
 }
