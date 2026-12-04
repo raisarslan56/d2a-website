@@ -49,7 +49,7 @@ jobs:
       - name: Print screenshots (base64)
         if: always() && github.ref != 'refs/heads/main'
         run: |
-          for f in "$RUNNER_TEMP"/screens/*.jpg; do echo "@@SHOT $(basename "$f")"; base64 -w 0 "$f"; echo; echo "@@END"; done
+          for f in "$RUNNER_TEMP"/screens/*.jpg; do echo "@@SHOT $(basename "$f")"; base64 -w 4000 "$f"; echo "@@END"; done
 
       - name: Upload screenshots
         if: always() && github.ref != 'refs/heads/main'
