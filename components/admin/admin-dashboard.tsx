@@ -161,9 +161,9 @@ export default function AdminDashboard() {
       <div className="dash-grid">
         <ChartCard title="Projects by service" subtitle="Published and draft projects per capability" empty={!hasProjects && 'Projects you create will be charted here.'}>
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={categoryData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+            <BarChart data={categoryData} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e6edf4" vertical={false} />
-              <XAxis dataKey="short" tick={{ fontSize: 11, fill: '#65758a' }} tickLine={false} axisLine={false} interval={0} />
+              <XAxis dataKey="short" tick={{ fontSize: 11, fill: '#65758a' }} tickLine={false} axisLine={false} interval={0} angle={-25} textAnchor="end" height={52} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#65758a' }} tickLine={false} axisLine={false} />
               <Tooltip cursor={{ fill: '#f1f6fb' }} contentStyle={{ borderRadius: 8, border: '1px solid #dce6f0', fontSize: 12 }} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
