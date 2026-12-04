@@ -164,3 +164,6 @@
 @media (max-width:860px){.admin-login-grid{grid-template-columns:1fr;gap:36px}.admin-login-copy h1{font-size:40px}.admin-shell-inner{flex-wrap:wrap;padding:10px 0}.admin-view-site{display:none}}
 @media (max-width:640px){.dash-kpis{grid-template-columns:1fr}.dash-heading h1{font-size:34px}.dash-donut{grid-template-columns:1fr}.dash-inquiry-list li{grid-template-columns:38px 1fr 38px}.dash-inquiry-list li>.dash-mail-status,.dash-inquiry-list li>time{display:none}.dash-facts{grid-template-columns:1fr}.dash-drawer{padding:20px 18px 32px}.dash-drawer-preview{height:240px}.dash-project-tools .admin-search{min-width:0;width:100%}}
 @media (prefers-reduced-motion:reduce){.dash-live>span,.dash-drawer,.dash-drawer-backdrop{animation:none}.dash-project-card{transition:none}}
+.admin-email-test{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.admin-email-test .button{min-height:36px;gap:8px}
+.admin-email-ok{color:#25935b;font-size:12px}

@@ -32,7 +32,8 @@ const PASSWORD = 'Smoke-Test-Pass-2026';
 const salt = randomBytes(16);
 const hash = `pbkdf2_sha256$100000$${salt.toString('base64')}$${pbkdf2Sync(PASSWORD, salt, 100000, 32, 'sha256').toString('base64')}`;
 const now = new Date().toISOString();
-run(['d1', 'execute', 'DB', '--local', ...config, '--command', `INSERT INTO admin_users (id,email,username,password_hash,created_at,updated_at) VALUES ('smoke-admin','info@d2a.pro','admin','${hash}','${now}','${now}')`]);
+// The seeded administrator (migration 0005) must exist; give it a known test password.
+run(['d1', 'execute', 'DB', '--local', ...config, '--command', `UPDATE admin_users SET password_hash='${hash}', updated_at='${now}' WHERE username='admin' AND email='info@d2a.pro'`]);
 
 const server = spawn(process.execPath, [...wrangler, 'dev', ...config, '--local', '--ip', '127.0.0.1', '--port', String(PORT), '--inspector-port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
 let serverLog = '';

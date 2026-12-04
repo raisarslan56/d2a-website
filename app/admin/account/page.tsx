@@ -4,6 +4,7 @@ import { mailConfigured } from '@/lib/mail';
 import { company } from '@/lib/company';
 import AdminShell from '@/components/admin/admin-shell';
 import AccountForm from '@/components/admin/account-form';
+import EmailTestButton from '@/components/admin/email-test-button';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Account', robots: { index: false, follow: false } };
 export default async function AdminAccount() {
@@ -21,7 +22,7 @@ export default async function AdminAccount() {
         </dl>
         <h3 className="dash-subhead">Connected services</h3>
         <ul className="admin-services">
-          <li><span className={'dash-mail-status ' + (mail ? 'sent' : 'not_configured')}>{mail ? 'Connected' : 'Not configured'}</span><div><strong>Business email · {company.email}</strong><small>Contact-form briefs are emailed to this inbox (Hostinger Mail).</small></div></li>
+          <li><span className={'dash-mail-status ' + (mail ? 'sent' : 'not_configured')}>{mail ? 'Connected' : 'Not configured'}</span><div><strong>Business email · {company.email}</strong><small>Contact-form briefs are emailed to this inbox (Hostinger Mail).</small>{mail && <EmailTestButton />}</div></li>
           <li><span className="dash-mail-status sent">Active</span><div><strong>WeChat · {company.wechatDisplay}</strong><small>Shown by the green WeChat button on every public page.</small></div></li>
           <li><span className="dash-mail-status sent">Active</span><div><strong>File storage · Cloudflare R2</strong><small>Project uploads up to 25 MB each, any file type.</small></div></li>
         </ul>
