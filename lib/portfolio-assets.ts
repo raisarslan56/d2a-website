@@ -15,20 +15,23 @@ export async function validateProjectAssets(project:ProjectInput,id:string){
 }
 
 export async function validateUpload(file:File){
-  if(!file.size||file.size>MAX_UPLOAD_BYTES)throw new Error('Choose a non-empty file up to 10 MB.');
+  if(!file.size||file.size>MAX_UPLOAD_BYTES)throw new Error('Choose a non-empty file up to 25 MB.');
   const filename=file.name.split(/[\\/]/).pop()!.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,180);
   const extension=filename.split('.').pop()?.toLowerCase();
   const formats:Record<string,{kind:PortfolioAsset['kind'];contentType:string}>={
     html:{kind:'html',contentType:'text/html; charset=utf-8'},htm:{kind:'html',contentType:'text/html; charset=utf-8'},
-    pdf:{kind:'pdf',contentType:'application/pdf'},png:{kind:'image',contentType:'image/png'},jpg:{kind:'image',contentType:'image/jpeg'},jpeg:{kind:'image',contentType:'image/jpeg'},webp:{kind:'image',contentType:'image/webp'},
+    pdf:{kind:'pdf',contentType:'application/pdf'},png:{kind:'image',contentType:'image/png'},jpg:{kind:'image',contentType:'image/jpeg'},jpeg:{kind:'image',contentType:'image/jpeg'},webp:{kind:'image',contentType:'image/webp'},gif:{kind:'image',contentType:'image/gif'},
     csv:{kind:'download',contentType:'text/csv; charset=utf-8'},xlsx:{kind:'download',contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},pptx:{kind:'download',contentType:'application/vnd.openxmlformats-officedocument.presentationml.presentation'},pbix:{kind:'download',contentType:'application/octet-stream'},zip:{kind:'download',contentType:'application/zip'},
   };
-  const format=extension&&formats[extension];if(!format)throw new Error('Supported: HTML, PDF, PNG, JPG, WebP, CSV, XLSX, PPTX, PBIX and ZIP.');
+  // Any other extension is accepted and served only as a download (never rendered inline).
+  const format=(extension&&formats[extension])||{kind:'download' as const,contentType:'application/octet-stream'};
+  if(!filename)throw new Error('This file needs a name.');
   const bytes=new Uint8Array(await file.arrayBuffer());
   const starts=(...values:number[])=>values.every((v,i)=>bytes[i]===v);
   if(extension==='pdf'&&!starts(37,80,68,70,45))throw new Error('This file does not contain a PDF document.');
   if(extension==='png'&&!starts(137,80,78,71,13,10,26,10))throw new Error('This file does not contain a PNG image.');
   if((extension==='jpg'||extension==='jpeg')&&!starts(255,216,255))throw new Error('This file does not contain a JPEG image.');
+  if(extension==='gif'&&!starts(71,73,70,56))throw new Error('This file does not contain a GIF image.');
   if(extension==='webp'&&(!starts(82,73,70,70)||new TextDecoder().decode(bytes.slice(8,12))!=='WEBP'))throw new Error('This file does not contain a WebP image.');
   if(['zip','xlsx','pptx','pbix'].includes(extension!)&&!starts(80,75))throw new Error('This file does not match its expected archive format.');
   if(format.kind==='html'||extension==='csv'){

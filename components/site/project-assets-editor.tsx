@@ -11,7 +11,7 @@ export default function ProjectAssetsEditor({projectId,assets,primaryId,coverId,
   const input=useRef<HTMLInputElement>(null);
   async function upload(){
     if(!projectId||!file)return;setError('');setNotice('');
-    if(file.size>MAX_UPLOAD_BYTES){setError('Files must be 10 MB or smaller.');return;}
+    if(file.size>MAX_UPLOAD_BYTES){setError('Files must be 25 MB or smaller.');return;}
     setBusy(true);onBusy(true);
     try{const form=new FormData();form.append('file',file);const response=await fetch('/api/admin/projects/'+projectId+'/assets',{method:'POST',body:form});const data=await response.json() as {asset?:PortfolioAsset;error?:string};if(!response.ok||!data.asset)throw new Error(data.error||'Upload failed.');onAssets([...assets,data.asset]);if(!primaryId&&data.asset.kind!=='download')onPrimary(data.asset.id);setFile(null);if(input.current)input.current.value='';setNotice('File uploaded privately. Choose the primary deliverable and publish when ready.');}
     catch(error){setError(error instanceof Error?error.message:'Upload failed. Your selected file is still available to retry.');}
@@ -27,8 +27,8 @@ export default function ProjectAssetsEditor({projectId,assets,primaryId,coverId,
   return <>
     <p className="upload-guidance">Upload your finished dashboard or report. Your original file is displayed to clients. New uploads stay private until you publish the project.</p>
     {!projectId?<p className="upload-guidance">First enter a title and URL, then select <strong>Save draft</strong> to enable uploads.</p>:<div className="asset-uploader">
-      <label>Choose a deliverable<input ref={input} type="file" accept={UPLOAD_ACCEPT} disabled={busy} onChange={event=>{setFile(event.target.files?.[0]||null);setError('');setNotice('');}}/></label>
-      <p>Preview: HTML, PDF, PNG, JPG, WebP. Download attachments: CSV, XLSX, PPTX, PBIX, ZIP. Up to 10 MB per file; 16 files per project.</p>
+      <label>Choose a deliverable<input ref={input} type="file" accept={UPLOAD_ACCEPT||undefined} disabled={busy} onChange={event=>{setFile(event.target.files?.[0]||null);setError('');setNotice('');}}/></label>
+      <p>Any file type is accepted. HTML, PDF, PNG, JPG, WebP and GIF preview on the website; every other format (Excel, Word, PowerPoint, CSV, ZIP, PBIX, notebooks, code…) is offered as a download. Up to 25 MB per file and 30 files per project.</p>
       <button type="button" className="button small" disabled={busy||!file} onClick={upload}>{busy?<LoaderCircle size={15} className="spin"/>:<Upload size={15}/>} {busy?'Saving file…':'Upload file'}</button>
     </div>}
     {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="upload-guidance" role="status">{notice}</p>}

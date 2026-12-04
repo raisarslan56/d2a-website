@@ -19,7 +19,14 @@ export default function AdminPortfolio({local}:{local:boolean}){
     return j;
    })
    .then(j=>{
-    if(!cancelled) setItems(j.projects||[]);
+    if(cancelled) return;
+    const list=j.projects||[];
+    setItems(list);
+    // Deep links from the dashboard: /admin/projects?id=<project> or ?new=1
+    const params=new URLSearchParams(window.location.search);
+    const target=list.find(p=>p.id===params.get('id'));
+    if(target){setDraft({...target});setCurrentId(target.id);setAssets(target.assets||[]);setStepText((target.steps||[]).join('\n'));}
+    if(target||params.get('new'))requestAnimationFrame(()=>heading.current?.focus());
    })
    .catch(e=>{
     if(!cancelled) setError(e instanceof Error?e.message:'Could not load projects.');
@@ -45,7 +52,7 @@ export default function AdminPortfolio({local}:{local:boolean}){
  }
  const visible=items.filter(p=>(selectedStatus==='All'||p.status===selectedStatus.toLowerCase())&&`${p.title} ${p.category}`.toLowerCase().includes(query.toLowerCase()));
  const previewProject={...draft,id:currentId||'preview',createdAt:'',updatedAt:'',assets,steps:stepText.split('\n').filter(Boolean)} as PortfolioProject;
- return <div className="admin-workspace"><div className="container"><div className="admin-heading"><div><span className="eyebrow">D2A / CONTENT WORKSPACE</span><h1>Portfolio studio<span>.</span></h1><p>Your projects. Your evidence. Ready to share.</p></div><div className="admin-toplinks"><span className="admin-access">{local?'Local developer workspace':'Authorized administrator'}</span><Link href="/projects" target="_blank">View portfolio <ArrowUpRight size={16}/></Link><Link href="/inquiries">Inquiry inbox <ArrowUpRight size={16}/></Link></div></div>
+ return <div className="admin-workspace"><div className="container"><div className="admin-heading"><div><span className="eyebrow">D2A / PROJECTS</span><h1>Projects<span>.</span></h1><p>Create projects, upload any file, and publish to the website instantly.</p></div><div className="admin-toplinks"><span className="admin-access">{local?'Local developer workspace':'Signed in as administrator'}</span><Link href="/projects" target="_blank">View portfolio <ArrowUpRight size={16}/></Link><Link href="/admin">Dashboard <ArrowUpRight size={16}/></Link></div></div>
  <div className="admin-stats">{[[LayoutDashboard,'Total projects',items.length],[CheckCircle2,'Published',items.filter(p=>p.status==='published').length],[FileText,'Drafts',items.filter(p=>p.status==='draft').length]].map(([Icon,label,count],i)=>{const I=Icon as typeof LayoutDashboard;return <div key={i}><I size={22}/><span>{label as string}</span><strong>{count as number}</strong></div>})}</div>
  <div className="admin-layout"><aside className="admin-library"><div className="admin-library-head"><h2>Project library</h2><button type="button" className="button small" onClick={()=>switchTo()}><Plus size={16}/> New</button></div><label className="admin-search"><Search size={16}/><input aria-label="Search admin projects" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a project…"/></label><div className="admin-filters">{['All','Published','Draft'].map(s=><button type="button" key={s} className={selectedStatus===s?'active':''} aria-pressed={selectedStatus===s} onClick={()=>setSelectedStatus(s)}>{s}</button>)}</div>{loading?<p className="admin-loading">Loading project library…</p>:visible.map(p=><button type="button" key={p.id} className={`admin-project ${currentId===p.id?'selected':''}`} onClick={()=>switchTo(p)}><span className={'status-pill '+p.status}>{p.status}</span><h3>{p.title}</h3><p>{p.category}</p><small>/projects/{p.slug}</small></button>)}{!loading&&!visible.length&&<p className="admin-loading">No projects in this view.</p>}</aside>
  <section className="admin-editor"><div className="editor-heading"><div><small>{currentId?'EDIT PROJECT':'CREATE PROJECT'}{dirty?' · UNSAVED CHANGES':''}</small><h2 ref={heading} tabIndex={-1}>{currentId?draft.title||'Untitled project':'Make your work visible.'}</h2></div><button type="button" className="editor-preview" disabled={uploadBusy} aria-pressed={preview} onClick={()=>setPreview(!preview)}><Eye size={16}/>{preview?'Edit fields':'Preview'}</button></div>
