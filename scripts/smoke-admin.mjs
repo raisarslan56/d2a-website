@@ -208,6 +208,17 @@ try {
       await shot('08-home-footer', '/');
       await shot('09-mobile-dashboard', '/admin', { auth: true, mobile: true });
       await shot('10-mobile-wechat', '/', { mobile: true, action: async page => { await page.click('.wechat-fab'); await page.waitForTimeout(500); } });
+      for (const [name, path] of [['11-m-home', '/'], ['12-m-services', '/services'], ['13-m-about', '/about'], ['14-m-contact', '/contact'], ['15-m-projects', '/projects'], ['16-m-project', '/projects/' + input.slug]]) {
+        await shot(name, path, { mobile: true });
+      }
+      // Report any element wider than the phone screen (horizontal overflow).
+      { const context = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await context.newPage();
+        for (const path of ['/', '/services', '/about', '/contact', '/projects', '/projects/' + input.slug]) {
+          await page.goto(BASE + path, { waitUntil: 'networkidle' });
+          const wide = await page.evaluate(() => { const out = []; const W = document.documentElement.clientWidth; for (const el of document.querySelectorAll('body *')) { const r = el.getBoundingClientRect(); if (r.width > 0 && (r.right > W + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed') out.push((el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').join('.') : el.tagName) + ' ' + Math.round(r.left) + '→' + Math.round(r.right)); } return { scroll: document.documentElement.scrollWidth, W, items: out.slice(0, 15) }; });
+          console.log('OVERFLOW ' + path + ' ' + JSON.stringify(wide));
+        }
+        await context.close(); }
       await browser.close();
     });
   }
