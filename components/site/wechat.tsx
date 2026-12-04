@@ -41,7 +41,7 @@ export function WeChatDialogHost() {
 
   const hideFloating = pathname?.startsWith('/admin');
   return <>
-    {!hideFloating && <button type="button" className="wechat-fab" onClick={openWeChat} aria-label="Chat with D2A on WeChat">
+    {!hideFloating && <button type="button" className={'wechat-fab' + (pathname === '/' ? ' on-home' : '')} onClick={openWeChat} aria-label="Chat with D2A on WeChat">
       <MessageCircle size={24} aria-hidden="true" /><span>WeChat</span>
     </button>}
     {open && <div className="wechat-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>

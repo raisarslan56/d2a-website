@@ -249,6 +249,61 @@ try {
         await context.close(); }
       await browser.close();
     });
+    await check('galaxy hand control starts with a camera and reacts to gestures', async () => {
+      const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
+      const dir = process.env.SCREENSHOTS_DIR;
+      const camBrowser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+      const context = await camBrowser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera'] });
+      const page = await context.newPage();
+      const logs = []; page.on('console', m => { if (m.type() === 'error') logs.push(m.text()); });
+      await page.goto(BASE + '/galaxy/index.html', { waitUntil: 'networkidle' });
+      await page.waitForFunction(() => typeof window.__d2aGalaxyState === 'function', null, { timeout: 20000 });
+      assert(await page.isVisible('#handBtn'), 'hand control button is shown on laptops');
+      await page.click('#handBtn');
+      await page.waitForFunction(() => /SHOW YOUR HAND|OPEN HAND|PINCH|FIST|TWO HANDS/.test(document.getElementById('sceneStatus').textContent), null, { timeout: 60000 })
+        .catch(async e => { throw new Error('Hand tracking did not start. Status: ' + await page.textContent('#sceneStatus') + ' Errors: ' + logs.join(' | ')); });
+      const result = await page.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const hand = (cx, cy, mode) => { const pts = Array.from({ length: 21 }, () => ({ x: cx, y: cy, z: 0 }));
+          pts[0] = { x: cx, y: cy + 0.15, z: 0 };
+          [5, 9, 13, 17].forEach((i, k) => { pts[i] = { x: cx - 0.06 + k * 0.04, y: cy, z: 0 }; });
+          [8, 12, 16, 20].forEach((i, k) => { pts[i] = mode === 'fist' ? { x: cx - 0.06 + k * 0.04, y: cy + 0.07, z: 0 } : { x: cx - 0.06 + k * 0.04, y: cy - 0.15, z: 0 }; });
+          [6, 7, 10, 11, 14, 15, 18, 19].forEach(i => { const tip = pts[Math.ceil(i / 4) * 4], base = pts[Math.floor(i / 4) * 4 + 1]; pts[i] = { x: (tip.x + base.x) / 2, y: (tip.y + base.y) / 2, z: 0 }; });
+          pts[4] = mode === 'pinch' ? { ...pts[8] } : { x: cx - 0.12, y: cy + 0.02, z: 0 };
+          [1, 2, 3].forEach(i => { pts[i] = { x: (pts[0].x + pts[4].x) / 2, y: (pts[0].y + pts[4].y) / 2, z: 0 }; });
+          return pts; };
+        const s0 = window.__d2aGalaxyState();
+        window.__d2aHandTest([hand(0.5, 0.5)]); window.__d2aHandTest([hand(0.62, 0.45)]);
+        const s1 = window.__d2aGalaxyState();
+        window.__d2aHandTest([hand(0.5, 0.5, 'pinch')]); window.__d2aHandTest([hand(0.5, 0.35, 'pinch')]);
+        const s2 = window.__d2aGalaxyState();
+        window.__d2aHandTest([hand(0.5, 0.5, 'fist')]); await wait(450); window.__d2aHandTest([hand(0.5, 0.5, 'fist')]);
+        const s3 = window.__d2aGalaxyState();
+        window.__d2aHandTest([hand(0.5, 0.5)]);
+        const s4 = window.__d2aGalaxyState();
+        window.__d2aHandTest([hand(0.3, 0.5), hand(0.7, 0.5)]); window.__d2aHandTest([hand(0.2, 0.5), hand(0.8, 0.5)]);
+        const s5 = window.__d2aGalaxyState();
+        return { s0, s1, s2, s3, s4, s5, status: document.getElementById('sceneStatus').textContent };
+      });
+      console.log('HAND ' + JSON.stringify(result));
+      assert.notEqual(result.s1.goalLongitude, result.s0.goalLongitude, 'open hand movement rotates');
+      assert.notEqual(result.s1.goalLatitude, result.s0.goalLatitude, 'open hand movement tilts');
+      assert(result.s2.goalDistance < result.s1.goalDistance, 'pinch moving up zooms in');
+      assert.equal(result.s3.autoplay, false, 'fist pauses the orbit');
+      assert.equal(result.s4.autoplay, true, 'open hand resumes the orbit');
+      assert(result.s5.goalDistance < result.s4.goalDistance, 'two hands moving apart zoom in');
+      await page.screenshot({ path: `${dir}/20-galaxy-hand-control.jpg`, type: 'jpeg', quality: 60 });
+      await page.click('#handClose');
+      assert.equal((await page.evaluate(() => window.__d2aGalaxyState())).handOn, false, 'closing turns the camera off');
+      assert(!logs.some(l => /hand tracking failed/i.test(l)), logs.join(' | '));
+      const home = await context.newPage(); await home.goto(BASE + '/', { waitUntil: 'networkidle' });
+      assert.match(await home.getAttribute('.galaxy-frame', 'allow'), /camera/);
+      await home.waitForTimeout(1500); await home.screenshot({ path: `${dir}/21-home-hand-button.jpg`, type: 'jpeg', quality: 60 });
+      const phone = await camBrowser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const pp = await phone.newPage(); await pp.goto(BASE + '/galaxy/index.html', { waitUntil: 'networkidle' });
+      assert.equal(await pp.isVisible('#handBtn'), false, 'hand control is hidden on phones');
+      await camBrowser.close();
+    });
   }
   await check('sign out ends the session', async () => {
     const r = await json('/api/admin/logout', {}, cookie);

@@ -33,3 +33,7 @@ The green WeChat button (every public page), the footer and the contact page ope
 ## Deployment
 
 `.github/workflows/deploy.yml` installs, typechecks, builds and runs `scripts/smoke-admin.mjs` (an end-to-end test on a local copy) for every push. On `main`, when the `CLOUDFLARE_API_TOKEN` repository secret exists, it applies D1 migrations, deploys the worker and sets `MAIL_API_TOKEN`.
+
+## Galaxy hand control
+
+On laptops and desktops the homepage galaxy has a **✋ Hand control** button (hidden on phones). It asks for camera access and tracks the hand in the browser with Google MediaPipe; video never leaves the device. Open hand moves rotate, pinch + up/down zooms, a fist pauses the orbit (open hand resumes), and two hands apart/together zoom. Code: `public/galaxy/index.html`.
