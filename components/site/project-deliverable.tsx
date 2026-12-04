@@ -20,7 +20,7 @@ export default function ProjectDeliverable({project}:{project:PortfolioProject})
   const [screenError,setScreenError]=useState('');
   const viewer=useRef<HTMLDivElement>(null);
   const asset=previewable.find(a=>a.id===selected)||previewable[0];
-  if(!asset)return <div className="deliverable-empty"><FileText size={35}/><h3>Add your finished work.</h3><p>Save a draft and upload an HTML dashboard, PDF report or image. The website will display your actual file.</p></div>;
+  if(!asset)return project.assets.length?<section className="project-deliverable" aria-label="Project files"><div className="deliverable-downloads"><h3>Project files</h3>{project.assets.map(a=><a key={a.id} href={assetUrl(a.id,true)} download={a.filename}><FileText size={18}/><span>{a.filename}<small>{fileSize(a.size)} · Download</small></span><Download size={16}/></a>)}</div></section>:<div className="deliverable-empty"><FileText size={35}/><h3>Add your finished work.</h3><p>Upload an HTML dashboard, PDF report, image or any other file.</p></div>;
   return <section className="project-deliverable" aria-label="Original project deliverables">
     <div className="deliverable-toolbar"><div><span>ORIGINAL PROJECT DELIVERABLE</span><h2>{asset.filename}</h2><p>{asset.kind.toUpperCase()} · {fileSize(asset.size)}</p></div><div className="deliverable-actions">
       <a href={assetUrl(asset.id)} target="_blank" rel="noopener noreferrer"><ExternalLink size={15}/>Open file</a>

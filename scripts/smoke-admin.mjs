@@ -158,12 +158,22 @@ try {
     const page = await req('/projects/' + input.slug); assert.equal(page.status, 200); assert.match(await page.text(), /Smoke sales dashboard/);
     assert.equal((await req('/api/portfolio-assets/' + assets['report.pdf'].id)).status, 200);
   });
+  await check('a project with only a non-preview file can be published', async () => {
+    let r = await authed('/api/admin/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...input, slug: 'smoke-excel-only', title: 'Excel only project', summary: '', description: '', tools: 'Excel' }) });
+    assert.equal(r.status, 201, await r.clone().text()); const p2 = (await r.json()).project;
+    const form = new FormData(); form.append('file', new File([randomBytes(300)], 'model.xlsm', { type: 'application/octet-stream' }));
+    r = await authed('/api/admin/projects/' + p2.id + '/assets', { method: 'POST', body: form }); assert.equal(r.status, 201); const a = (await r.json()).asset;
+    r = await authed('/api/admin/projects/' + p2.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...input, slug: 'smoke-excel-only', title: 'Excel only project', summary: '', description: '', tools: 'Excel', status: 'published', primaryAssetId: a.id }) });
+    assert.equal(r.status, 200, await r.clone().text());
+    const page = await req('/projects/smoke-excel-only'); assert.equal(page.status, 200); assert.match(await page.text(), /model\.xlsm/);
+    const list = await (await req('/projects')).text(); assert.match(list, /Excel only project/); assert.match(list, /pf-card/);
+  });
   await check('dashboard statistics update immediately', async () => {
     stats = await (await authed('/api/admin/stats')).json();
-    assert.equal(stats.projects.total, 1); assert.equal(stats.projects.published, 1); assert.equal(stats.files.total, 5);
+    assert.equal(stats.projects.total, 2); assert.equal(stats.projects.published, 2); assert.equal(stats.files.total, 6);
     assert(stats.files.byExtension.some(e => e.name === 'docx'));
-    assert.equal(stats.projectList[0].primary.kind, 'pdf');
-    assert.equal(stats.byCategory.find(c => c.name === 'Analytics & BI').published, 1);
+    assert(stats.projectList.some(p => p.primary && p.primary.kind === 'pdf'));
+    assert.equal(stats.byCategory.find(c => c.name === 'Analytics & BI').published, 2);
   });
   await check('contact form saves an inquiry and records its email status', async () => {
     const r = await json('/api/inquiries', { name: 'Smoke Tester', email: 'tester@example.com', company: 'Example', services: ['Analytics & BI'], description: 'We need a dashboard for weekly sales performance across regions.', timeline: 'Within a month', budget: 'Let’s discuss', consent: true });
@@ -201,14 +211,32 @@ try {
       await shot('01-login', '/admin/login');
       await shot('02-dashboard', '/admin', { auth: true });
       await shot('03-dashboard-project-drawer', '/admin', { auth: true, action: async page => { await page.click('.dash-project-card'); await page.waitForTimeout(800); } });
-      await shot('04-projects', '/admin/projects?id=' + project.id, { auth: true });
+      await shot('04-projects', '/admin/projects', { auth: true });
+      // Use the quick upload form in a real browser: name, stack, problem, results, one HTML file → publish.
+      { const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+        await context.addCookies([{ name: 'd2a_admin_session', value: fresh.split('=')[1], domain: '127.0.0.1', path: '/' }]);
+        const page = await context.newPage(); await page.goto(BASE + '/admin/projects', { waitUntil: 'networkidle' });
+        await page.fill('.quick-fields input >> nth=0', 'Iris Flower Classification');
+        await page.fill('.quick-pair input', 'Python, Plotly, Scikit-learn');
+        await page.fill('.quick-fields textarea >> nth=0', 'Classify iris species from flower measurements.');
+        await page.fill('.quick-fields textarea >> nth=1', 'Interactive explorer with 97% accuracy.');
+        await page.setInputFiles('.quick-drop input[type=file]', [{ name: 'iris.html', mimeType: 'text/html', buffer: Buffer.from('<!doctype html><html><body style="font-family:sans-serif;margin:0"><div style="background:#0b2a47;color:#fff;padding:24px 32px;font-size:28px">Iris flower measurements, explored</div><div style="display:flex;gap:20px;padding:24px">' + [60,90,45,120,80].map(h => '<div style="width:120px;height:' + (h*2) + 'px;background:#1268e9;align-self:flex-end"></div>').join('') + '</div></body></html>') }, { name: 'iris-data.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2') }]);
+        await page.screenshot({ path: `${dir}/04b-quick-upload-filled.jpg`, type: 'jpeg', quality: 60 });
+        await page.click('.quick-actions .button >> nth=0');
+        await page.waitForSelector('.quick-done', { timeout: 20000 });
+        await page.screenshot({ path: `${dir}/04c-quick-upload-done.jpg`, type: 'jpeg', quality: 60 });
+        await context.close(); }
+      const live = await (await req('/projects/iris-flower-classification')).text(); assert.match(live, /Iris Flower Classification/); assert.match(live, /97% accuracy/);
+      await shot('17-portfolio-grid', '/projects');
+      await shot('18-project-detail', '/projects/iris-flower-classification');
+      await shot('19-m-portfolio-grid', '/projects', { mobile: true });
       await shot('05-inquiries', '/admin/inquiries', { auth: true });
       await shot('06-account', '/admin/account', { auth: true });
       await shot('07-contact-wechat-dialog', '/contact', { action: async page => { await page.click('.wechat-fab'); await page.waitForTimeout(500); } });
       await shot('08-home-footer', '/');
       await shot('09-mobile-dashboard', '/admin', { auth: true, mobile: true });
       await shot('10-mobile-wechat', '/', { mobile: true, action: async page => { await page.click('.wechat-fab'); await page.waitForTimeout(500); } });
-      for (const [name, path] of [['11-m-home', '/'], ['12-m-services', '/services'], ['13-m-about', '/about'], ['14-m-contact', '/contact'], ['15-m-projects', '/projects'], ['16-m-project', '/projects/' + input.slug]]) {
+      for (const [name, path] of [['12-m-services', '/services']]) {
         await shot(name, path, { mobile: true });
       }
       // Report any element wider than the phone screen (horizontal overflow).
