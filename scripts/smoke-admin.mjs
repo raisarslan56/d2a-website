@@ -195,7 +195,7 @@ try {
         await page.goto(BASE + path, { waitUntil: 'networkidle' });
         await page.waitForTimeout(1200);
         if (action) await action(page);
-        await page.screenshot({ path: `${dir}/${name}.png`, fullPage: !action });
+        await page.screenshot({ path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 60, fullPage: !action });
         await context.close();
       };
       await shot('01-login', '/admin/login');
