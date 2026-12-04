@@ -16,3 +16,7 @@
 @media (max-width:1000px){.pf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 24px}}
 @media (max-width:620px){.pf-grid{grid-template-columns:1fr;gap:30px}.pf-title{font-size:17px}}
 @media (prefers-reduced-motion:reduce){.pf-thumb{transition:none}}
+.pf-doc{background:linear-gradient(135deg,#fdf1ef,#fbfcfd)}
+.pf-doc-page{width:64px;height:80px;border-radius:6px;background:#fff;border:1px solid #f1d2cd;box-shadow:0 6px 16px #c0453b1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#c0453b;margin-bottom:6px}
+.pf-doc-page b{font-size:11px;letter-spacing:.08em}
+.pf-doc strong{font-size:14px;letter-spacing:0;color:#0b2a47;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

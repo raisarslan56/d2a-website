@@ -14,13 +14,13 @@ Open **https://d2a.pro/admin** (or the **Admin** link in the footer). Sign in wi
 | Page | What it does |
 | --- | --- |
 | `/admin` | Live dashboard: KPIs, projects by service, files by type, inquiries over time, requested services, a project gallery with an in-page preview of each deliverable, and the latest inquiries. Refreshes every 15 seconds. |
-| `/admin/projects` | Create, edit, publish and unpublish projects; upload files. |
+| `/admin/projects` | **Quick upload** (name, tech stack, problem, results, drag-and-drop files → Publish) plus the detailed editor for every project. |
 | `/admin/inquiries` | Every contact-form brief, with its email delivery status. Refreshes every 30 seconds. |
 | `/admin/account` | Account details, connected services, password change and a test email button. |
 
 ## Uploads
 
-Any file type is accepted, up to 25 MB per file and 30 files per project. HTML, PDF, PNG, JPG, WebP and GIF preview on the website; every other format (Excel, Word, PowerPoint, CSV, ZIP, PBIX, notebooks, code…) is served only as a download. Files stay private until the project is published.
+Any file type is accepted, up to 25 MB per file and 30 files per project. Quick upload picks the main file automatically (HTML dashboard → PDF → image → other) and uses an uploaded image as the card picture. The public portfolio shows each project as a live thumbnail with its title underneath. HTML, PDF, PNG, JPG, WebP and GIF preview on the website; every other format (Excel, Word, PowerPoint, CSV, ZIP, PBIX, notebooks, code…) is served only as a download. Files stay private until the project is published.
 
 ## Business email
 

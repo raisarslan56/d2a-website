@@ -25,7 +25,8 @@ export default function PortfolioThumb({ project }: { project: PortfolioProject 
   if (cover) content = <img src={assetUrl(cover.id)} alt={'Preview of ' + project.title} loading="lazy" />;
   else if (primary?.kind === 'html') content = <iframe src={assetUrl(primary.id)} title={project.title + ' preview'} sandbox="allow-scripts" tabIndex={-1} aria-hidden="true"
     style={{ width: FRAME_WIDTH, height: FRAME_WIDTH * 0.625, transform: `scale(${scale})` }} />;
-  else if (primary?.kind === 'pdf') content = <iframe src={assetUrl(primary.id) + '#page=1&toolbar=0&navpanes=0&view=FitH'} title={project.title + ' report preview'} loading="lazy" tabIndex={-1} aria-hidden="true" className="pf-pdf" />;
+  // Phones cannot draw PDFs inside a page, so PDFs get a document-style card (add a screenshot image to show a picture instead).
+  else if (primary?.kind === 'pdf') content = <div className="pf-file pf-doc"><span className="pf-doc-page"><FileText size={30} /><b>PDF</b></span><strong>{project.title}</strong><span>{primary.filename}</span></div>;
   else {
     const ext = primary?.filename.includes('.') ? primary.filename.split('.').pop()!.toUpperCase() : 'FILE';
     content = <div className="pf-file">{primary?.kind === 'download' ? <FileArchive size={38} /> : <FileText size={38} />}<strong>.{ext}</strong><span>{primary?.filename || 'Project files'}</span></div>;
