@@ -28,3 +28,5 @@
 .footer .footer-column-body>.wechat-footer-link:hover{color:#fff}
 .footer .wechat-footer-icon{background:#fff}
 @media(max-width:650px){.footer .footer-column-body>.wechat-footer-link{font-size:11px;gap:8px;line-height:20px}}
+/* Homepage: stay above the galaxy's control buttons (bottom-right of the hero). */
+@media (min-width:641px){.wechat-fab.on-home{bottom:110px}}
