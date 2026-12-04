@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { pbkdf2Sync, randomBytes } from 'node:crypto';
 import { readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -13,7 +15,8 @@ process.chdir(root);
 process.env.WRANGLER_SEND_METRICS = 'false';
 const PORT = 8799;
 const BASE = `http://127.0.0.1:${PORT}`;
-const STATE = '.wrangler/smoke-state';
+// Outside the project so the dev server's file watcher never reloads mid-test.
+const STATE = path.join(tmpdir(), 'd2a-smoke-state-' + process.pid);
 const wrangler = ['--import', './scripts/sites-env.mjs', './node_modules/wrangler/bin/wrangler.js'];
 const config = ['--config', 'dist/server/wrangler.json', '--persist-to', STATE];
 
@@ -41,7 +44,14 @@ const check = async (name, fn) => {
   try { await fn(); passed++; console.log('  ✓ ' + name); }
   catch (error) { console.error('  ✗ ' + name); throw error; }
 };
-const req = (path, options = {}) => fetch(BASE + path, { redirect: 'manual', ...options });
+const req = async (path, options = {}) => {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(BASE + path, { redirect: 'manual', ...options });
+    // The local dev server occasionally reloads; it then answers 503 without running the worker.
+    if (response.status === 503 && attempt < 3 && /restarted mid-request/.test(await response.clone().text())) { await new Promise(r => setTimeout(r, 1500)); continue; }
+    return response;
+  }
+};
 const json = (path, body, cookie, extra = {}) => req(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE, ...(cookie ? { Cookie: cookie } : {}), ...extra }, body: JSON.stringify(body) });
 const cookieFrom = response => (response.headers.get('set-cookie') || '').split(';')[0];
 const isRedirectToLogin = async response => {
