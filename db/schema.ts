@@ -3,6 +3,7 @@ export const inquiries = sqliteTable('inquiries', {
   id:text('id').primaryKey(), name:text('name').notNull(),email:text('email').notNull(),company:text('company').notNull(),
   services:text('services').notNull(), description:text('description').notNull(),timeline:text('timeline').notNull(),
   budget:text('budget').notNull(),createdAt:text('created_at').notNull(),
+  emailStatus:text('email_status').notNull().default(''),
 });
 
 import { integer } from 'drizzle-orm/sqlite-core';
@@ -39,5 +40,28 @@ export const portfolioAssets = sqliteTable('portfolio_assets', {
   storageKey: text('storage_key').notNull(),
   isPublished: integer('is_published',{mode:'boolean'}).notNull().default(false),
   size: integer('size').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+export const adminUsers = sqliteTable('admin_users', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  username: text('username').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+  lastLoginAt: text('last_login_at'),
+});
+
+export const adminSessions = sqliteTable('admin_sessions', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  createdAt: text('created_at').notNull(),
+  expiresAt: text('expires_at').notNull(),
+});
+
+export const loginAttempts = sqliteTable('login_attempts', {
+  id: text('id').primaryKey(),
+  key: text('key').notNull(),
   createdAt: text('created_at').notNull(),
 });

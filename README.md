@@ -46,9 +46,13 @@ Keep Sites access owner-private. Do not enable public access, attach a productio
 The frontend follows Next.js/React conventions and keeps content separate from presentation. The current server runtime is Cloudflare Workers. For a Node.js host such as Hostinger, replace the Vinext build adapter with Next.js tooling and migrate the small database access layer from D1 to a supported SQL store. Verify the host supports the chosen runtime before migration.
 
 
+## Admin panel
+
+Sign in at `/admin` with the administrator email or username. The dashboard, project uploads (any file type), inquiries, email notifications to info@d2a.pro, the WeChat button and the GitHub deploy workflow are described in [docs/ADMIN.md](docs/ADMIN.md).
+
 ## Brand and portfolio update
 
-See `docs/PORTFOLIO_STUDIO.md` for content publishing, admin access, local development, charts, typography, and Galaxy V3 controls. See `docs/VALIDATION.md` for verification and its limits. The hosted administrator allowlist is a runtime secret and is not exported with the source.
+See `docs/PORTFOLIO_STUDIO.md` for content publishing, admin access, local development, charts, typography, and Galaxy V3 controls. See `docs/VALIDATION.md` for verification and its limits. 
 
 ## Original dashboard uploads
 

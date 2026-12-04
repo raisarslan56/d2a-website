@@ -1,0 +1,228 @@
+// End-to-end smoke test of the built site (run after `pnpm build`).
+// Starts the production worker locally with a throwaway database, then checks
+// admin sign-in, the dashboard, uploads of several file types, publishing,
+// inquiries, password changes and sign-out. Never touches the hosted site.
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { pbkdf2Sync, randomBytes } from 'node:crypto';
+import { readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+process.chdir(root);
+process.env.WRANGLER_SEND_METRICS = 'false';
+const PORT = 8799;
+const BASE = `http://127.0.0.1:${PORT}`;
+// Outside the project so the dev server's file watcher never reloads mid-test.
+const STATE = path.join(tmpdir(), 'd2a-smoke-state-' + process.pid);
+const wrangler = ['--import', './scripts/sites-env.mjs', './node_modules/wrangler/bin/wrangler.js'];
+const config = ['--config', 'dist/server/wrangler.json', '--persist-to', STATE];
+
+function run(args) {
+  const result = spawnSync(process.execPath, [...wrangler, ...args], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' });
+  if (result.status !== 0) throw new Error('wrangler ' + args.join(' ') + ' failed:\n' + result.stdout);
+}
+
+rmSync(STATE, { recursive: true, force: true });
+for (const file of readdirSync('drizzle').filter(f => f.endsWith('.sql')).sort()) run(['d1', 'execute', 'DB', '--local', ...config, '--file', 'drizzle/' + file]);
+
+const PASSWORD = 'Smoke-Test-Pass-2026';
+const salt = randomBytes(16);
+const hash = `pbkdf2_sha256$100000$${salt.toString('base64')}$${pbkdf2Sync(PASSWORD, salt, 100000, 32, 'sha256').toString('base64')}`;
+const now = new Date().toISOString();
+// The seeded administrator (migration 0005) must exist; give it a known test password.
+run(['d1', 'execute', 'DB', '--local', ...config, '--command', `UPDATE admin_users SET password_hash='${hash}', updated_at='${now}' WHERE username='admin' AND email='info@d2a.pro'`]);
+
+const server = spawn(process.execPath, [...wrangler, 'dev', ...config, '--local', '--ip', '127.0.0.1', '--port', String(PORT), '--inspector-port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
+let serverLog = '';
+server.stdout.on('data', d => { serverLog += d; });
+server.stderr.on('data', d => { serverLog += d; });
+
+let passed = 0;
+const check = async (name, fn) => {
+  try { await fn(); passed++; console.log('  ✓ ' + name); }
+  catch (error) { console.error('  ✗ ' + name); throw error; }
+};
+const req = async (path, options = {}) => {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(BASE + path, { redirect: 'manual', ...options });
+    // The local dev server occasionally reloads; it then answers 503 without running the worker.
+    if (response.status === 503 && attempt < 3 && /restarted mid-request/.test(await response.clone().text())) { await new Promise(r => setTimeout(r, 1500)); continue; }
+    return response;
+  }
+};
+const json = (path, body, cookie, extra = {}) => req(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE, ...(cookie ? { Cookie: cookie } : {}), ...extra }, body: JSON.stringify(body) });
+const cookieFrom = response => (response.headers.get('set-cookie') || '').split(';')[0];
+const isRedirectToLogin = async response => {
+  if (response.status >= 300 && response.status < 400) return (response.headers.get('location') || '').includes('/admin/login');
+  const body = await response.text();
+  return !body.includes('dash-kpis') && body.includes('/admin/login');
+};
+
+try {
+  const started = Date.now();
+  for (;;) {
+    try { if ((await fetch(BASE + '/')).status < 500) break; } catch { /* starting */ }
+    if (Date.now() - started > 90000) throw new Error('Server did not start.\n' + serverLog);
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  console.log('Smoke test against ' + BASE);
+
+  await check('public pages render with the WeChat button', async () => {
+    for (const path of ['/', '/services', '/projects', '/about', '/contact']) {
+      const r = await req(path); assert.equal(r.status, 200, path);
+      const html = await r.text(); assert.match(html, /WeChat/, path + ' has WeChat');
+    }
+  });
+  await check('admin pages redirect signed-out visitors to the login page', async () => {
+    for (const path of ['/admin', '/admin/projects', '/admin/inquiries', '/admin/account']) assert(await isRedirectToLogin(await req(path)), path);
+  });
+  await check('forged identity headers do not grant access', async () => {
+    const r = await req('/admin', { headers: { 'oai-authenticated-user-id': 'x', 'oai-authenticated-user-email': 'info@d2a.pro' } });
+    assert(await isRedirectToLogin(r));
+    assert.equal((await req('/api/admin/stats', { headers: { 'oai-authenticated-user-id': 'x', 'oai-authenticated-user-email': 'info@d2a.pro' } })).status, 401);
+  });
+  await check('login page renders', async () => {
+    const r = await req('/admin/login'); assert.equal(r.status, 200); assert.match(await r.text(), /Administrator sign-in/);
+  });
+  await check('wrong password and cross-site sign-in are rejected', async () => {
+    assert.equal((await json('/api/admin/login', { identifier: 'admin', password: 'wrong-password' })).status, 401);
+    assert.equal((await json('/api/admin/login', { identifier: 'admin', password: PASSWORD }, '', { Origin: 'https://evil.example' })).status, 403);
+  });
+
+  let cookie = '';
+  await check('sign in with username and with email', async () => {
+    let r = await json('/api/admin/login', { identifier: 'admin', password: PASSWORD });
+    assert.equal(r.status, 200, await r.clone().text());
+    const header = r.headers.get('set-cookie') || '';
+    assert.match(header, /d2a_admin_session=/); assert.match(header, /HttpOnly/i);
+    r = await json('/api/admin/login', { identifier: 'INFO@d2a.pro', password: PASSWORD });
+    assert.equal(r.status, 200);
+    cookie = cookieFrom(r);
+  });
+  const authed = (path, options = {}) => req(path, { ...options, headers: { Cookie: cookie, Origin: BASE, ...(options.headers || {}) } });
+
+  await check('signed-in admin pages render', async () => {
+    let r = await authed('/admin'); assert.equal(r.status, 200); assert.match(await r.text(), /Dashboard/);
+    for (const path of ['/admin/projects', '/admin/inquiries', '/admin/account']) { r = await authed(path); assert.equal(r.status, 200, path); }
+    r = await authed('/admin/login'); assert(r.status >= 300 && r.status < 400 || !(await r.text()).includes('Administrator sign-in'), 'signed-in users skip the login page');
+  });
+
+  let stats;
+  await check('dashboard statistics start empty', async () => {
+    const r = await authed('/api/admin/stats'); assert.equal(r.status, 200);
+    stats = await r.json();
+    assert.equal(stats.projects.total, 0); assert.equal(stats.email.address, 'info@d2a.pro'); assert.equal(stats.inquiries.weekly.length, 12);
+  });
+
+  const input = { slug: 'smoke-sales-dashboard', title: 'Smoke sales dashboard', category: 'Analytics & BI', summary: 'A finished sales dashboard for testing.', description: 'This project checks uploads of several formats and publishing to the website.', organization: '', tools: 'Python, Power BI', outcome: '', note: '', steps: [], chartType: 'bars', chartTitle: '', chartData: [], isSample: false, featured: true, status: 'draft', primaryAssetId: null, coverAssetId: null };
+  let project;
+  await check('create a draft project', async () => {
+    const r = await authed('/api/admin/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+    assert.equal(r.status, 201, await r.clone().text()); project = (await r.json()).project;
+  });
+
+  const upload = async (name, contents, type) => {
+    const form = new FormData(); form.append('file', new File([contents], name, { type }));
+    return authed('/api/admin/projects/' + project.id + '/assets', { method: 'POST', body: form });
+  };
+  const assets = {};
+  await check('upload files of any extension', async () => {
+    const files = [
+      ['report.pdf', '%PDF-1.4\nSmoke report\n%%EOF', 'application/pdf'],
+      ['dashboard.html', '<!doctype html><html><body><h1>Smoke dashboard</h1></body></html>', 'text/html'],
+      ['proposal.docx', randomBytes(400), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+      ['analysis.ipynb', '{"cells":[]}', 'application/json'],
+      ['model.pkl', randomBytes(200), 'application/octet-stream'],
+    ];
+    for (const [name, body, type] of files) {
+      const r = await upload(name, body, type); assert.equal(r.status, 201, name + ': ' + await r.clone().text());
+      assets[name] = (await r.json()).asset;
+    }
+    assert.equal(assets['report.pdf'].kind, 'pdf'); assert.equal(assets['dashboard.html'].kind, 'html');
+    assert.equal(assets['proposal.docx'].kind, 'download'); assert.equal(assets['model.pkl'].kind, 'download');
+  });
+  await check('unknown file types are only ever downloaded', async () => {
+    const r = await authed('/api/portfolio-assets/' + assets['proposal.docx'].id);
+    assert.equal(r.status, 200); assert.match(r.headers.get('content-disposition') || '', /^attachment;/); assert.equal(r.headers.get('content-type'), 'application/octet-stream');
+  });
+  await check('drafts and their files stay private', async () => {
+    assert.equal((await req('/api/portfolio-assets/' + assets['report.pdf'].id)).status, 404);
+    assert.equal((await req('/projects/' + input.slug)).status === 200 && (await (await req('/projects/' + input.slug)).text()).includes(input.title), false);
+  });
+  await check('publish the project and see it on the website', async () => {
+    const r = await authed('/api/admin/projects/' + project.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...input, status: 'published', primaryAssetId: assets['report.pdf'].id }) });
+    assert.equal(r.status, 200, await r.clone().text());
+    const page = await req('/projects/' + input.slug); assert.equal(page.status, 200); assert.match(await page.text(), /Smoke sales dashboard/);
+    assert.equal((await req('/api/portfolio-assets/' + assets['report.pdf'].id)).status, 200);
+  });
+  await check('dashboard statistics update immediately', async () => {
+    stats = await (await authed('/api/admin/stats')).json();
+    assert.equal(stats.projects.total, 1); assert.equal(stats.projects.published, 1); assert.equal(stats.files.total, 5);
+    assert(stats.files.byExtension.some(e => e.name === 'docx'));
+    assert.equal(stats.projectList[0].primary.kind, 'pdf');
+    assert.equal(stats.byCategory.find(c => c.name === 'Analytics & BI').published, 1);
+  });
+  await check('contact form saves an inquiry and records its email status', async () => {
+    const r = await json('/api/inquiries', { name: 'Smoke Tester', email: 'tester@example.com', company: 'Example', services: ['Analytics & BI'], description: 'We need a dashboard for weekly sales performance across regions.', timeline: 'Within a month', budget: 'Let’s discuss', consent: true });
+    assert.equal(r.status, 201, await r.clone().text());
+    stats = await (await authed('/api/admin/stats')).json();
+    assert.equal(stats.inquiries.total, 1); assert.equal(stats.inquiries.recent[0].emailStatus, 'not_configured');
+    assert.match(await (await authed('/admin/inquiries')).text(), /Smoke Tester/);
+  });
+  await check('/inquiries redirects into the admin', async () => {
+    const r = await req('/inquiries'); assert(r.status >= 300 && r.status < 400 || (await r.text()).includes('/admin/inquiries'));
+  });
+  await check('change password', async () => {
+    assert.equal((await json('/api/admin/password', { current: PASSWORD, next: 'short' }, cookie)).status, 400);
+    assert.equal((await json('/api/admin/password', { current: 'wrong', next: 'Another-Strong-Pass-99' }, cookie)).status, 400);
+    assert.equal((await json('/api/admin/password', { current: PASSWORD, next: 'Another-Strong-Pass-99' }, cookie)).status, 200);
+    assert.equal((await json('/api/admin/login', { identifier: 'admin', password: PASSWORD })).status, 401);
+    assert.equal((await json('/api/admin/login', { identifier: 'admin', password: 'Another-Strong-Pass-99' })).status, 200);
+  });
+  if (process.env.SCREENSHOTS_DIR && process.env.PLAYWRIGHT_MODULE) {
+    await check('capture screenshots', async () => {
+      const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
+      const dir = process.env.SCREENSHOTS_DIR;
+      const fresh = cookieFrom(await json('/api/admin/login', { identifier: 'admin', password: 'Another-Strong-Pass-99' }));
+      const browser = await chromium.launch();
+      const shot = async (name, path, { mobile = false, auth = false, action } = {}) => {
+        const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+        if (auth) await context.addCookies([{ name: 'd2a_admin_session', value: fresh.split('=')[1], domain: '127.0.0.1', path: '/' }]);
+        const page = await context.newPage();
+        await page.goto(BASE + path, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(1200);
+        if (action) await action(page);
+        await page.screenshot({ path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 60, fullPage: !action });
+        await context.close();
+      };
+      await shot('01-login', '/admin/login');
+      await shot('02-dashboard', '/admin', { auth: true });
+      await shot('03-dashboard-project-drawer', '/admin', { auth: true, action: async page => { await page.click('.dash-project-card'); await page.waitForTimeout(800); } });
+      await shot('04-projects', '/admin/projects?id=' + project.id, { auth: true });
+      await shot('05-inquiries', '/admin/inquiries', { auth: true });
+      await shot('06-account', '/admin/account', { auth: true });
+      await shot('07-contact-wechat-dialog', '/contact', { action: async page => { await page.click('.wechat-fab'); await page.waitForTimeout(500); } });
+      await shot('08-home-footer', '/');
+      await shot('09-mobile-dashboard', '/admin', { auth: true, mobile: true });
+      await shot('10-mobile-wechat', '/', { mobile: true, action: async page => { await page.click('.wechat-fab'); await page.waitForTimeout(500); } });
+      await browser.close();
+    });
+  }
+  await check('sign out ends the session', async () => {
+    const r = await json('/api/admin/logout', {}, cookie);
+    assert.equal(r.status, 200); assert.match(r.headers.get('set-cookie') || '', /Max-Age=0/);
+    assert.equal((await authed('/api/admin/stats')).status, 401);
+  });
+  console.log(`\nAll ${passed} smoke checks passed.`);
+} catch (error) {
+  console.error(error);
+  console.error('\n--- server log ---\n' + serverLog.slice(-6000));
+  process.exitCode = 1;
+} finally {
+  server.kill('SIGTERM');
+  // wrangler leaves a workerd child behind; exit explicitly so CI never hangs.
+  setTimeout(() => process.exit(process.exitCode ?? 0), 500);
+}

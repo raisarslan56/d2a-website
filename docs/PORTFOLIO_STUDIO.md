@@ -2,7 +2,7 @@
 
 ## Add a project
 
-1. Start the website and visit `/admin`. Local development on localhost opens the developer workspace. Hosted administration requires the authorized ChatGPT account.
+1. Sign in at `/admin` (see `docs/ADMIN.md`) and open **Projects**. Local development on localhost opens the developer workspace without signing in.
 2. Select **New**, enter a project title and URL, then choose **Save draft**.
 3. In **Upload finished work**, choose your final file and select **Upload file**. Uploads are saved to file storage and remain private.
 4. Choose **Primary client dashboard**. Optionally upload a real dashboard screenshot and choose it as the portfolio cover.
@@ -22,7 +22,7 @@ Uploading a new file to an already published project keeps that new file private
 | PNG / JPG / JPEG / WebP | Original image displayed directly; can be a cover image |
 | CSV / XLSX / PPTX / PBIX / ZIP | Download attachment; choose HTML/PDF/image as the primary preview |
 
-Maximum 10 MB per file and 16 files per project. Files are validated by extension and basic content signatures. HTML and CSV exports must use UTF-8.
+Any other file type is accepted as a download. Maximum 25 MB per file and 30 files per project. Files are validated by extension and basic content signatures. HTML and CSV exports must use UTF-8.
 
 For HTML, embed the data, styles and images in one exported file. Script CDNs for Plotly, jsDelivr, unpkg, cdnjs and Bokeh are supported. File contents cannot access the surrounding site's storage or administration. Live API requests, local file paths, nested frames and server-side Python code are not supported inside an uploaded dashboard. A Streamlit app or Power BI project should be exported to a client-viewable HTML/PDF/image; its source can be attached separately.
 
@@ -31,7 +31,7 @@ The main portfolio uses the original HTML/PDF file or selected image as its prev
 ## Administration and privacy
 
 - Local development: `pnpm dev` on localhost.
-- Hosted access: trusted ChatGPT identity and the `ADMIN_EMAILS` runtime allowlist.
+- Hosted access: administrator email/username and password (see `docs/ADMIN.md`).
 - Draft and pending-upload requests return 404 to visitors.
 - Removing a saved primary or cover is blocked until a replacement is chosen and saved. Other removals require confirmation in the editor.
 - Portfolio publication does not change the Site's private audience or connect a domain.

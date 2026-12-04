@@ -1,0 +1,84 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main, admin-panel]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install a browser for screenshots
+        if: github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null
+          npx --prefix /tmp/pw playwright install --with-deps chromium >/dev/null
+          echo "PLAYWRIGHT_MODULE=/tmp/pw/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+          echo "SCREENSHOTS_DIR=$RUNNER_TEMP/screens" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/screens"
+
+      - name: Smoke test (local copy of the built site)
+        run: node scripts/smoke-admin.mjs
+        timeout-minutes: 6
+
+      - name: Print screenshots (base64)
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          for f in "$RUNNER_TEMP"/screens/*.jpg; do echo "@@SHOT $(basename "$f")"; base64 -w 4000 "$f"; echo "@@END"; done
+
+      - name: Upload screenshots
+        if: always() && github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screens
+          if-no-files-found: ignore
+
+      - name: Verify the business email token
+        env:
+          MAIL_API_TOKEN: ${{ secrets.MAIL_API_TOKEN }}
+        run: |
+          if [ -z "$MAIL_API_TOKEN" ]; then echo "::warning::MAIL_API_TOKEN secret not set; contact-form email alerts stay off."; exit 0; fi
+          curl -sf -H "Authorization: Bearer $MAIL_API_TOKEN" https://api.mail.hostinger.com/api/v1/me | grep -q 'AC410e96190bce1a0512c259aa4db8' && echo "Mail API token works for info@d2a.pro" || { echo "::error::MAIL_API_TOKEN is invalid or not scoped to info@d2a.pro"; exit 1; }
+
+      - name: Apply database migrations and deploy to Cloudflare
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 68a4c65bddb59d0997a813e812e5f3d5
+          MAIL_API_TOKEN: ${{ secrets.MAIL_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::The CLOUDFLARE_API_TOKEN repository secret is not set, so the site was built but not deployed."
+            exit 0
+          fi
+          pnpm exec wrangler d1 migrations apply DB --remote
+          pnpm exec wrangler deploy
+          if [ -n "$MAIL_API_TOKEN" ]; then
+            printf '%s' "$MAIL_API_TOKEN" | pnpm exec wrangler secret put MAIL_API_TOKEN
+          fi

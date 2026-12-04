@@ -4,15 +4,15 @@ import { listPortfolio } from '@/lib/portfolio';
 import { getDb } from '@/db';
 import { portfolioAssets } from '@/db/schema';
 import { assetBucket, publicAsset, validateUpload } from '@/lib/portfolio-assets';
-import { MAX_UPLOAD_BYTES } from '@/lib/upload-types';
+import { MAX_FILES_PER_PROJECT, MAX_UPLOAD_BYTES } from '@/lib/upload-types';
 
 export async function POST(request:Request,{params}:{params:Promise<{id:string}>}){
   const denied=await authorizeAdmin(request);if(denied)return denied;
   const {id}=await params;
-  if(Number(request.headers.get('content-length'))>MAX_UPLOAD_BYTES+65536)return Response.json({error:'Files must be 10 MB or smaller.'},{status:413});
+  if(Number(request.headers.get('content-length'))>MAX_UPLOAD_BYTES+65536)return Response.json({error:'Files must be 25 MB or smaller.'},{status:413});
   try{
     if(!(await listPortfolio(true)).some(p=>p.id===id))return Response.json({error:'Save this project as a draft before uploading.'},{status:404});
-    if((await getDb().select().from(portfolioAssets).where(eq(portfolioAssets.projectId,id))).length>=16)return Response.json({error:'A project can contain up to 16 files. Remove an unused attachment first.'},{status:400});
+    if((await getDb().select().from(portfolioAssets).where(eq(portfolioAssets.projectId,id))).length>=MAX_FILES_PER_PROJECT)return Response.json({error:'A project can contain up to '+MAX_FILES_PER_PROJECT+' files. Remove an unused attachment first.'},{status:400});
     let file;try{file=(await request.formData()).get('file');}catch{return Response.json({error:'Choose a file to upload.'},{status:400});}
     if(!(file instanceof File))return Response.json({error:'Choose a file to upload.'},{status:400});
     let validated;try{validated=await validateUpload(file);}catch(error){return Response.json({error:error instanceof Error?error.message:'Invalid file.'},{status:400});}
