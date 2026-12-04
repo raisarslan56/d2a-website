@@ -30,3 +30,7 @@
 @media(max-width:650px){.footer .footer-column-body>.wechat-footer-link{font-size:11px;gap:8px;line-height:20px}}
 /* Homepage: stay above the galaxy's control buttons (bottom-right of the hero). */
 @media (min-width:641px){.wechat-fab.on-home{bottom:110px}}
+.wechat-fab{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.wechat-fab.dragging{cursor:grabbing;transform:scale(1.06);box-shadow:0 22px 44px #07c16066,0 6px 16px #07152655;transition:none}
+.wechat-fab.moved:hover{transform:none}
+.wechat-fab.dragging:hover{transform:scale(1.06)}

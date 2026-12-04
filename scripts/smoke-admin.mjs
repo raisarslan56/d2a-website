@@ -249,6 +249,30 @@ try {
         await context.close(); }
       await browser.close();
     });
+    await check('WeChat button can be dragged anywhere and still opens on click', async () => {
+      const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
+      const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const page = await ctx.newPage();
+      await page.goto(BASE + '/contact', { waitUntil: 'networkidle' }); await page.waitForTimeout(800);
+      const before = await page.locator('.wechat-fab').boundingBox();
+      await page.mouse.move(before.x + 40, before.y + 20); await page.mouse.down();
+      await page.mouse.move(600, 400, { steps: 12 }); await page.mouse.move(300, 300, { steps: 12 }); await page.mouse.up();
+      const after = await page.locator('.wechat-fab').boundingBox();
+      assert(Math.abs(after.x - (300 - 40)) < 4 && Math.abs(after.y - (300 - 20)) < 4, 'button follows the pointer: ' + JSON.stringify(after));
+      assert.equal(await page.isVisible('.wechat-dialog'), false, 'dragging does not open the dialog');
+      await page.click('.wechat-fab'); assert(await page.isVisible('.wechat-dialog'), 'a click still opens the dialog'); await page.keyboard.press('Escape');
+      await page.goto(BASE + '/services', { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
+      const other = await page.locator('.wechat-fab').boundingBox();
+      assert(Math.abs(other.x - after.x) < 4 && Math.abs(other.y - after.y) < 4, 'position is remembered on other pages');
+      await page.mouse.move(other.x + 40, other.y + 20); await page.mouse.down(); await page.mouse.move(5000, 5000, { steps: 8 }); await page.mouse.up();
+      const edge = await page.locator('.wechat-fab').boundingBox();
+      assert(edge.x + edge.width <= 1440 && edge.y + edge.height <= 900, 'button never leaves the screen');
+      await page.dblclick('.wechat-fab'); await page.waitForTimeout(300);
+      const reset = await page.locator('.wechat-fab').boundingBox();
+      assert(reset.x > 1200 && reset.y > 780, 'double-click returns it to the corner: ' + JSON.stringify(reset));
+      await page.mouse.move(reset.x + 40, reset.y + 20); await page.mouse.down(); await page.mouse.move(700, 120, { steps: 10 }); await page.mouse.up();
+      await page.screenshot({ path: `${process.env.SCREENSHOTS_DIR}/22-wechat-dragged.jpg`, type: 'jpeg', quality: 60 });
+      await b.close();
+    });
     await check('galaxy hand control starts with a camera and reacts to gestures', async () => {
       const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
       const dir = process.env.SCREENSHOTS_DIR;
