@@ -42,13 +42,14 @@ function WeChatFab({ onHome }: { onHome: boolean }) {
     if (e.button !== 0) return;
     const r = e.currentTarget.getBoundingClientRect();
     drag.current = { id: e.pointerId, startX: e.clientX, startY: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+    // Keep receiving moves even when a fast drag leaves the button.
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
   }
   function onPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
     const d = drag.current; if (!d || d.id !== e.pointerId) return;
     if (!d.moved) {
       if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 6) return; // small wobble is still a click
       d.moved = true; setDragging(true);
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     }
     const el = e.currentTarget, w = el.offsetWidth, h = el.offsetHeight;
     setPos({ fx: (e.clientX - d.dx + w / 2) / window.innerWidth, fy: (e.clientY - d.dy + h / 2) / window.innerHeight });
