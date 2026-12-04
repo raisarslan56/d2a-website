@@ -2,7 +2,7 @@ name: Build and deploy
 
 on:
   push:
-    branches: [main, admin-panel, quick-upload, hand-control]
+    branches: [main, admin-panel, quick-upload, hand-control, draggable-wechat]
   pull_request:
   workflow_dispatch:
 
