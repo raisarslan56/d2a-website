@@ -16,7 +16,7 @@
     "db:migrate": "node scripts/local-db.mjs",
     "doctor": "node scripts/check-install.mjs",
     "typecheck": "tsc --noEmit",
-    "test:backend": "node scripts/test-portfolio-backend.mjs"
+    "test:backend": "node scripts/smoke-admin.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
