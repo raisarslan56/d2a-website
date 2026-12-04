@@ -1,0 +1,51 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main, admin-panel]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Apply database migrations and deploy to Cloudflare
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 68a4c65bddb59d0997a813e812e5f3d5
+          MAIL_API_TOKEN: ${{ secrets.MAIL_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::The CLOUDFLARE_API_TOKEN repository secret is not set, so the site was built but not deployed."
+            exit 0
+          fi
+          pnpm exec wrangler d1 migrations apply DB --remote
+          pnpm exec wrangler deploy
+          if [ -n "$MAIL_API_TOKEN" ]; then
+            printf '%s' "$MAIL_API_TOKEN" | pnpm exec wrangler secret put MAIL_API_TOKEN
+          fi
