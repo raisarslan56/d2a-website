@@ -2,7 +2,7 @@ name: Build and deploy
 
 on:
   push:
-    branches: [main, admin-panel, quick-upload]
+    branches: [main, admin-panel, quick-upload, hand-control]
   pull_request:
   workflow_dispatch:
 
