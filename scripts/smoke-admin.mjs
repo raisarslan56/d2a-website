@@ -182,6 +182,35 @@ try {
     assert.equal((await json('/api/admin/login', { identifier: 'admin', password: PASSWORD })).status, 401);
     assert.equal((await json('/api/admin/login', { identifier: 'admin', password: 'Another-Strong-Pass-99' })).status, 200);
   });
+  if (process.env.SCREENSHOTS_DIR && process.env.PLAYWRIGHT_MODULE) {
+    await check('capture screenshots', async () => {
+      const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
+      const dir = process.env.SCREENSHOTS_DIR;
+      const fresh = cookieFrom(await json('/api/admin/login', { identifier: 'admin', password: 'Another-Strong-Pass-99' }));
+      const browser = await chromium.launch();
+      const shot = async (name, path, { mobile = false, auth = false, action } = {}) => {
+        const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+        if (auth) await context.addCookies([{ name: 'd2a_admin_session', value: fresh.split('=')[1], domain: '127.0.0.1', path: '/' }]);
+        const page = await context.newPage();
+        await page.goto(BASE + path, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(1200);
+        if (action) await action(page);
+        await page.screenshot({ path: `${dir}/${name}.png`, fullPage: !action });
+        await context.close();
+      };
+      await shot('01-login', '/admin/login');
+      await shot('02-dashboard', '/admin', { auth: true });
+      await shot('03-dashboard-project-drawer', '/admin', { auth: true, action: async page => { await page.click('.dash-project-card'); await page.waitForTimeout(800); } });
+      await shot('04-projects', '/admin/projects?id=' + project.id, { auth: true });
+      await shot('05-inquiries', '/admin/inquiries', { auth: true });
+      await shot('06-account', '/admin/account', { auth: true });
+      await shot('07-contact-wechat-dialog', '/contact', { action: async page => { await page.click('.wechat-fab'); await page.waitForTimeout(500); } });
+      await shot('08-home-footer', '/');
+      await shot('09-mobile-dashboard', '/admin', { auth: true, mobile: true });
+      await shot('10-mobile-wechat', '/', { mobile: true, action: async page => { await page.click('.wechat-fab'); await page.waitForTimeout(500); } });
+      await browser.close();
+    });
+  }
   await check('sign out ends the session', async () => {
     const r = await json('/api/admin/logout', {}, cookie);
     assert.equal(r.status, 200); assert.match(r.headers.get('set-cookie') || '', /Max-Age=0/);
