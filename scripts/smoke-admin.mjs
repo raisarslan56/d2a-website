@@ -47,7 +47,10 @@ const check = async (name, fn) => {
 };
 const req = async (path, options = {}) => {
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch(BASE + path, { redirect: 'manual', ...options });
+    let response;
+    // The local dev server occasionally stalls; time out and retry instead of hanging the whole run.
+    try { response = await fetch(BASE + path, { redirect: 'manual', signal: AbortSignal.timeout(20000), ...options }); }
+    catch (error) { if (attempt < 3) { await new Promise(r => setTimeout(r, 2000)); continue; } throw error; }
     // The local dev server occasionally reloads; it then answers 503 without running the worker.
     if (response.status === 503 && attempt < 3 && /restarted mid-request/.test(await response.clone().text())) { await new Promise(r => setTimeout(r, 1500)); continue; }
     return response;
