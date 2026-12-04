@@ -1,0 +1,30 @@
+.wechat-fab{position:fixed;right:24px;bottom:24px;z-index:60;display:inline-flex;align-items:center;gap:9px;border:0;border-radius:999px;background:#07c160;color:#fff;padding:13px 19px 13px 15px;font:600 13px/1 var(--font-sans,'Poppins',Arial,sans-serif);box-shadow:0 12px 30px #07c16045,0 3px 10px #07152633;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.wechat-fab:hover,.wechat-fab:focus-visible{transform:translateY(-2px);box-shadow:0 16px 34px #07c16055,0 4px 12px #07152640}
+.wechat-fab:focus-visible{outline:3px solid #6be1f2;outline-offset:3px}
+.wechat-backdrop{position:fixed;inset:0;z-index:100;background:#020a14b8;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;animation:fade-in .2s ease}
+.wechat-dialog{position:relative;width:min(470px,100%);background:#fff;border-radius:14px;padding:34px 32px 30px;box-shadow:0 30px 80px #02091466;color:var(--ink,#14243b)}
+.wechat-dialog h2{font-size:27px;line-height:1.25;margin:2px 0 10px}
+.wechat-dialog>p{font-size:14px;line-height:1.7;color:var(--muted,#65758a)}
+.wechat-dialog .eyebrow{margin-bottom:10px}
+.wechat-close{position:absolute;top:14px;right:14px;border:0;background:#f1f5f9;color:#4b6178;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.wechat-badge{width:54px;height:54px;border-radius:14px;background:#e7f8ef;color:#07a854;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.wechat-number{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid #dbe6ef;background:#f6f9fc;border-radius:10px;padding:15px 16px;margin:20px 0 18px;flex-wrap:wrap}
+.wechat-number small{display:block;font-size:9px;letter-spacing:.12em;color:#7f95aa;font-weight:600}
+.wechat-number strong{font-size:21px;letter-spacing:-.02em;color:#0b2a47}
+.wechat-number .button{min-height:40px;gap:8px}
+.wechat-steps{margin:0 0 22px;padding-left:20px;font-size:13px;line-height:1.9;color:#4d657c}
+.wechat-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.wechat-actions .button{background:#07c160;gap:10px}
+.wechat-actions .button:hover{background:#06a854}
+.wechat-contact-icon{width:30px;height:30px;border-radius:8px;background:#e7f8ef;color:#07a854;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.wechat-inline{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.contact-direct .wechat-inline{color:var(--blue,#1268e9);font-size:15px}
+.wechat-footer-link{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left;width:100%}
+.wechat-footer-icon{color:#07c160;display:inline-flex;align-items:center;justify-content:center}
+@media (max-width:640px){.wechat-fab{right:16px;bottom:16px;padding:14px}.wechat-fab span{display:none}.wechat-dialog{padding:28px 22px 24px}}
+@media (prefers-reduced-motion:reduce){.wechat-fab,.wechat-backdrop{transition:none;animation:none}}
+.footer .footer-column-body>.wechat-footer-link{display:flex;align-items:center;gap:11px;min-height:31px;margin:0;font-size:12px;line-height:22px;color:inherit}
+.footer .footer-column-body>.wechat-footer-link>svg{width:13px;height:13px;margin-left:1px;flex-shrink:0}
+.footer .footer-column-body>.wechat-footer-link:hover{color:#fff}
+.footer .wechat-footer-icon{background:#fff}
+@media(max-width:650px){.footer .footer-column-body>.wechat-footer-link{font-size:11px;gap:8px;line-height:20px}}
