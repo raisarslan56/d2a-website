@@ -227,7 +227,7 @@ try {
         await page.screenshot({ path: `${dir}/04c-quick-upload-done.jpg`, type: 'jpeg', quality: 60 });
         await context.close(); }
       const live = await (await req('/projects/iris-flower-classification')).text(); assert.match(live, /Iris Flower Classification/); assert.match(live, /97% accuracy/);
-      await shot('17-portfolio-grid', '/projects');
+      await shot('17-portfolio-grid', '/projects', { action: async page => { await page.waitForTimeout(2500); const r = await page.evaluate(() => [...document.querySelectorAll('.pf-thumb iframe')].map(f => { const b = f.getBoundingClientRect(); return [f.getAttribute('src'), Math.round(b.width), Math.round(b.height), getComputedStyle(f).transform]; })); console.log('THUMBS ' + JSON.stringify(r)); await page.evaluate(() => window.scrollTo(0, 350)); await page.waitForTimeout(800); } });
       await shot('18-project-detail', '/projects/iris-flower-classification');
       await shot('19-m-portfolio-grid', '/projects', { mobile: true });
       await shot('05-inquiries', '/admin/inquiries', { auth: true });

@@ -23,7 +23,7 @@ export default function PortfolioThumb({ project }: { project: PortfolioProject 
 
   let content: React.ReactNode;
   if (cover) content = <img src={assetUrl(cover.id)} alt={'Preview of ' + project.title} loading="lazy" />;
-  else if (primary?.kind === 'html') content = <iframe src={assetUrl(primary.id)} title={project.title + ' preview'} sandbox="allow-scripts" loading="lazy" tabIndex={-1} aria-hidden="true"
+  else if (primary?.kind === 'html') content = <iframe src={assetUrl(primary.id)} title={project.title + ' preview'} sandbox="allow-scripts" tabIndex={-1} aria-hidden="true"
     style={{ width: FRAME_WIDTH, height: FRAME_WIDTH * 0.625, transform: `scale(${scale})` }} />;
   else if (primary?.kind === 'pdf') content = <iframe src={assetUrl(primary.id) + '#page=1&toolbar=0&navpanes=0&view=FitH'} title={project.title + ' report preview'} loading="lazy" tabIndex={-1} aria-hidden="true" className="pf-pdf" />;
   else {
