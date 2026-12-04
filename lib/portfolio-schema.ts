@@ -20,11 +20,8 @@ export const projectSchema = z.object({
   primaryAssetId: z.string().uuid().nullable().default(null),
   coverAssetId: z.string().uuid().nullable().default(null),
 }).superRefine((p,ctx)=>{
- if(p.status==='published'){
-  if(p.summary.length<15)ctx.addIssue({code:'custom',path:['summary'],message:'Published projects need a summary of at least 15 characters.'});
-  if(p.description.length<30)ctx.addIssue({code:'custom',path:['description'],message:'Published projects need an overview of at least 30 characters.'});
-  if(!p.primaryAssetId)ctx.addIssue({code:'custom',path:['primaryAssetId'],message:'Upload a finished HTML dashboard, PDF or image and choose it as the primary deliverable before publishing.'});
- }
+ // Publishing only needs a title and one uploaded file (any format); every text field is optional.
+ if(p.status==='published'&&!p.primaryAssetId)ctx.addIssue({code:'custom',path:['primaryAssetId'],message:'Upload at least one file and choose it as the main file before publishing.'});
 });
 export type ProjectInput = z.infer<typeof projectSchema>;
 export type PortfolioAsset = {id:string;projectId:string;filename:string;contentType:string;kind:'html'|'pdf'|'image'|'download';size:number;createdAt:string;isPublished:boolean};

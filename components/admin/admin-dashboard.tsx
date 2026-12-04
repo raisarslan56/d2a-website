@@ -147,7 +147,7 @@ export default function AdminDashboard() {
         <div className="dash-heading-actions">
           <span className={'dash-live' + (error ? ' offline' : '')}><span />{error ? 'Reconnecting…' : 'Live'} · updated {ago(stats.generatedAt, now)}</span>
           <button type="button" className="dash-icon-button" onClick={() => load(true)} aria-label="Refresh now" disabled={refreshing}><RefreshCw size={16} className={refreshing ? 'spin' : ''} /></button>
-          <Link className="button small" href="/admin/projects?new=1"><Plus size={16} /> New project</Link>
+          <Link className="button small" href="/admin/projects#quick-upload"><Plus size={16} /> Upload project</Link>
         </div>
       </div>
 
@@ -225,7 +225,7 @@ export default function AdminDashboard() {
           <Sparkles size={30} />
           <h4>Add your first project</h4>
           <p>Create a project, upload its files (PDF, HTML dashboards, images, spreadsheets, decks, archives or any other format), then publish it to the website.</p>
-          <Link className="button small" href="/admin/projects?new=1"><Plus size={16} /> Create a project</Link>
+          <Link className="button small" href="/admin/projects#quick-upload"><Plus size={16} /> Create a project</Link>
         </div> : projects.length === 0 ? <p className="dash-muted">No projects match this view.</p> : <div className="dash-gallery">
           {projects.map(p => <button type="button" key={p.id} className="dash-project-card" onClick={() => setSelected(p.id)}>
             <div className="dash-thumb"><Thumb project={p} /><span className={'status-pill ' + p.status}>{p.status}</span></div>

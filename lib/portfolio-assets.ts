@@ -9,7 +9,7 @@ export function assetBucket(){if(!env.BUCKET)throw new Error('File storage is un
 export function publicAsset(row:typeof portfolioAssets.$inferSelect):PortfolioAsset{const {storageKey,...asset}=row;return asset as PortfolioAsset;}
 export async function validateProjectAssets(project:ProjectInput,id:string){
   const assets=await getDb().select().from(portfolioAssets).where(eq(portfolioAssets.projectId,id));
-  if(project.primaryAssetId&&!assets.some(a=>a.id===project.primaryAssetId&&a.kind!=='download'))return 'Choose a dashboard, PDF or image uploaded to this project.';
+  if(project.primaryAssetId&&!assets.some(a=>a.id===project.primaryAssetId))return 'Choose a file uploaded to this project as the main file.';
   if(project.coverAssetId&&!assets.some(a=>a.id===project.coverAssetId&&a.kind==='image'))return 'The cover must be an image uploaded to this project.';
   return null;
 }
